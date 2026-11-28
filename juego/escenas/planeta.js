@@ -458,7 +458,7 @@ function muestra(x, z, tipo) {
     if (aguaU.uSky.value) aguaU.uSky.value.copy(col);
     luzSol.position.copy(s).multiplyScalar(100); luzSol.intensity = 2.3 * sstep(-0.05, 0.3, e); luzSol.color.copy(CIE.solC).lerp(CIE.naranja, (1 - sstep(0, 0.3, e)) * 0.6);
     luzLuna.position.copy(m).multiplyScalar(100); luzLuna.intensity = (0.12 + 0.3 * (1 - s.dot(m)) * 0.5) * noche * sstep(-0.05, 0.15, m.y);
-    luzHemi.intensity = 0.2 + 0.34 * dia; luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
+    luzHemi.intensity = 0.28 + 0.42 * dia; luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
   }
 
   /* ---- GRÁFICOS: sombras del sol que siguen al jugador, reflejos del cielo (3 fases) y nitidez automática ---- */
@@ -468,9 +468,9 @@ function muestra(x, z, tipo) {
     try {
       var pm = new THREE.PMREMGenerator(E.renderer), ent = {}, sky = new THREE.Color(hexSky).convertSRGBToLinear(), gnd = new THREE.Color(hexGnd).convertSRGBToLinear(), blanco = new THREE.Color(1, 1, 1);
       var def = {
-        dia: [sky.clone().multiplyScalar(0.42), sky.clone().lerp(blanco, 0.35).multiplyScalar(0.62), gnd.clone().multiplyScalar(0.22)],
-        ocaso: [new THREE.Color(0.06, 0.08, 0.18), new THREE.Color(0.6, 0.27, 0.13), gnd.clone().multiplyScalar(0.08)],
-        noche: [new THREE.Color(0.004, 0.006, 0.02), new THREE.Color(0.012, 0.016, 0.04), new THREE.Color(0.003, 0.003, 0.006)]
+        dia: [sky.clone().multiplyScalar(0.09), sky.clone().lerp(blanco, 0.35).multiplyScalar(0.14), gnd.clone().multiplyScalar(0.05)],
+        ocaso: [new THREE.Color(0.02, 0.025, 0.06), new THREE.Color(0.16, 0.07, 0.035), gnd.clone().multiplyScalar(0.02)],
+        noche: [new THREE.Color(0.002, 0.003, 0.01), new THREE.Color(0.006, 0.008, 0.02), new THREE.Color(0.0015, 0.0015, 0.003)]
       };
       for (var k in def) {
         var d = def[k], es = new THREE.Scene(), mt = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
