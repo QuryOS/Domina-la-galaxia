@@ -462,9 +462,9 @@ function muestra(x, z, tipo) {
   }
 
   /* ---- GRÁFICOS: sombras del sol que siguen al jugador, reflejos del cielo (3 fases) y nitidez automática ---- */
-  var GFX = { q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
+  var GFX = { noEnv: /[?&]cielo=0/.test(global.location ? global.location.search : ''), noSom: /[?&]sombras=0/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
   function crearEntornos(hexSky, hexGnd) {
-    if (!E.renderer) return;
+    if (!E.renderer || GFX.noEnv) return;
     try {
       var pm = new THREE.PMREMGenerator(E.renderer), ent = {}, sky = new THREE.Color(hexSky).convertSRGBToLinear(), gnd = new THREE.Color(hexGnd).convertSRGBToLinear(), blanco = new THREE.Color(1, 1, 1);
       var def = {
@@ -476,7 +476,7 @@ function muestra(x, z, tipo) {
         var d = def[k], es = new THREE.Scene(), mt = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
           uniforms: { zen: { value: new THREE.Vector3(d[0].r, d[0].g, d[0].b) }, hor: { value: new THREE.Vector3(d[1].r, d[1].g, d[1].b) }, gnd: { value: new THREE.Vector3(d[2].r, d[2].g, d[2].b) } },
           vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-          fragmentShader: 'uniform vec3 zen; uniform vec3 hor; uniform vec3 gnd; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, gnd, smoothstep(0.0, -0.3, h)); gl_FragColor = vec4(c, 1.0); }' });
+          fragmentShader: 'uniform vec3 zen; uniform vec3 hor; uniform vec3 gnd; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, gnd, 1.0 - smoothstep(-0.3, 0.0, h)); c = clamp(c, 0.0, 2.0); gl_FragColor = vec4(c, 1.0); }' });
         var ms = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), mt); es.add(ms);
         ent[k] = pm.fromScene(es, 0.04).texture; ms.geometry.dispose(); mt.dispose();
       }
@@ -501,7 +501,7 @@ function muestra(x, z, tipo) {
     var r = E.renderer, s = CIE.s; if (!r || !luzSol || !s || !cam) return;
     var q = jug.calidad, sh = luzSol.shadow, c = sh.camera, e = s.y, f = GFX.fase, nf;
     if (GFX.q !== q) {
-      GFX.q = q; GFX.on = q !== 'baja'; GFX.ms = q === 'alta' ? 2048 : 1024; GFX.R = q === 'alta' ? 90 : 70;
+      GFX.q = q; GFX.on = q !== 'baja' && !GFX.noSom; GFX.ms = q === 'alta' ? 2048 : 1024; GFX.R = q === 'alta' ? 90 : 70;
       sh.mapSize.set(GFX.ms, GFX.ms); if (sh.map) { sh.map.dispose(); sh.map = null; }
       c.left = c.bottom = -GFX.R; c.right = c.top = GFX.R; c.near = 1; c.far = 600; c.updateProjectionMatrix(); sh.bias = -0.0005; sh.normalBias = 0.06; luzSol.castShadow = GFX.on;
     }
