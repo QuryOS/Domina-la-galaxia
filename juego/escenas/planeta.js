@@ -462,7 +462,7 @@ function muestra(x, z, tipo) {
   }
 
   /* ---- GRÁFICOS: sombras del sol que siguen al jugador, reflejos del cielo (3 fases) y nitidez automática ---- */
-  var GFX = { noEnv: !/[?&]cielo=1/.test(global.location ? global.location.search : ''), noSom: !/[?&]sombras=1/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
+  var GFX = { noEnv: !/[?&]cielo=1/.test(global.location ? global.location.search : ''), noSom: /[?&]sombras=0/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
   function crearEntornos(hexSky, hexGnd) {
     if (!E.renderer || GFX.noEnv) return;
     try {
