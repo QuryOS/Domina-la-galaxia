@@ -47,7 +47,7 @@
 
   function construir() {
     mar = orilla = deco = null; manosPrem = null; sc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 1, 22000);
-    luzSol = new THREE.DirectionalLight(0xfff1e0, 2.3); luzSol.position.set(0.6, 0.8, 0.4); luzHemi = new THREE.HemisphereLight(0xaac4e6, 0x3a2a22, 0.75); luzLuna = new THREE.DirectionalLight(0x8fa8ff, 0); luzLuna.position.set(-0.6, 0.8, -0.4); sc.add(luzSol, luzHemi, luzLuna, luzSol.target); luzSol.castShadow = jug.calidad !== 'baja'; GFX.base = null; crearCielo();
+    luzSol = new THREE.DirectionalLight(0xfff1e0, 2.3); luzSol.position.set(0.6, 0.8, 0.4); luzHemi = new THREE.HemisphereLight(0xaac4e6, 0x3a2a22, 0.75); luzLuna = new THREE.DirectionalLight(0x8fa8ff, 0); luzLuna.position.set(-0.6, 0.8, -0.4); sc.add(luzSol, luzHemi, luzLuna, luzSol.target); luzSol.castShadow = false; GFX.base = null; crearCielo();
     suelo = new THREE.Mesh(new THREE.CircleGeometry(30000, 72), new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); suelo.rotation.x = -PI / 2; suelo.receiveShadow = true; sc.add(suelo);
     anillo = new THREE.Mesh(new THREE.RingGeometry(RADIO_PLANO - 2.5, RADIO_PLANO, 160), new THREE.MeshBasicMaterial({ color: 0x7fe3ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); anillo.rotation.x = -PI / 2; anillo.position.y = 0.4; sc.add(anillo);
     rejilla = new THREE.GridHelper(600, 30, 0x7fe3ff, 0x7fe3ff); rejilla.material.transparent = true; rejilla.material.opacity = 0.16; rejilla.position.y = 0.5; rejilla.visible = false; sc.add(rejilla);
@@ -458,11 +458,11 @@ function muestra(x, z, tipo) {
     if (aguaU.uSky.value) aguaU.uSky.value.copy(col);
     luzSol.position.copy(s).multiplyScalar(100); luzSol.intensity = 2.3 * sstep(-0.05, 0.3, e); luzSol.color.copy(CIE.solC).lerp(CIE.naranja, (1 - sstep(0, 0.3, e)) * 0.6);
     luzLuna.position.copy(m).multiplyScalar(100); luzLuna.intensity = (0.12 + 0.3 * (1 - s.dot(m)) * 0.5) * noche * sstep(-0.05, 0.15, m.y);
-    luzHemi.intensity = 0.28 + 0.42 * dia; luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
+    luzHemi.intensity = 0.3 + 0.45 * dia; luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
   }
 
   /* ---- GRÁFICOS: sombras del sol que siguen al jugador, reflejos del cielo (3 fases) y nitidez automática ---- */
-  var GFX = { noEnv: /[?&]cielo=0/.test(global.location ? global.location.search : ''), noSom: /[?&]sombras=0/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
+  var GFX = { noEnv: !/[?&]cielo=1/.test(global.location ? global.location.search : ''), noSom: !/[?&]sombras=1/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
   function crearEntornos(hexSky, hexGnd) {
     if (!E.renderer || GFX.noEnv) return;
     try {
@@ -514,7 +514,7 @@ function muestra(x, z, tipo) {
     v.set(modoPie ? px : fx, modoPie ? cam.position.y : 0, modoPie ? pz : fz);
     rr.set(0, 1, 0).cross(s).normalize(); uu.copy(s).cross(rr).normalize();
     a = v.dot(rr); b = v.dot(uu); v.addScaledVector(rr, Math.round(a / tex) * tex - a).addScaledVector(uu, Math.round(b / tex) * tex - b);
-    luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300);
+    if (GFX.on) { luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300); }
     r.shadowMap.autoUpdate = false;
     if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n & 1)) r.shadowMap.needsUpdate = true; }
     // nitidez automática: baja la resolución si los fps caen y la sube si sobran
