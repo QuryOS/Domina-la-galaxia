@@ -7,6 +7,7 @@
   "juego/nucleo/util.js",
   "juego/nucleo/iconos.js",
   "juego/nucleo/pantalla.js",
+  "juego/nucleo/graficos_juego.js",
   "juego/recursos/procedural.js",
   "juego/recursos/texturas.js",
   "juego/nucleo/modelos.js",

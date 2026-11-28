@@ -47,16 +47,11 @@
 
   function construir() {
     mar = orilla = deco = null; manosPrem = null; sc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 1, 22000);
-    luzSol = new THREE.DirectionalLight(0xfff1e0, 2.3); luzSol.position.set(0.6, 0.8, 0.4); luzHemi = new THREE.HemisphereLight(0xaac4e6, 0x3a2a22, 0.75); luzLuna = new THREE.DirectionalLight(0x8fa8ff, 0); luzLuna.position.set(-0.6, 0.8, -0.4); sc.add(luzSol, luzHemi, luzLuna, luzSol.target); luzSol.castShadow = false; GFX.base = null; crearCielo();
+    luzSol = new THREE.DirectionalLight(0xfff1d8, 1.5); luzSol.position.set(0.6, 0.8, 0.4); luzHemi = new THREE.HemisphereLight(0xcfe4ff, 0x4a3d2c, 0.25); luzLuna = new THREE.DirectionalLight(0x8fa8ff, 0); luzLuna.position.set(-0.6, 0.8, -0.4); sc.add(luzSol, luzHemi, luzLuna, luzSol.target); luzSol.castShadow = false; GFX.base = null; crearCielo();
     suelo = new THREE.Mesh(new THREE.CircleGeometry(30000, 72), new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 })); suelo.rotation.x = -PI / 2; suelo.receiveShadow = true; sc.add(suelo);
     anillo = new THREE.Mesh(new THREE.RingGeometry(RADIO_PLANO - 2.5, RADIO_PLANO, 160), new THREE.MeshBasicMaterial({ color: 0x7fe3ff, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); anillo.rotation.x = -PI / 2; anillo.position.y = 0.4; sc.add(anillo);
     rejilla = new THREE.GridHelper(600, 30, 0x7fe3ff, 0x7fe3ff); rejilla.material.transparent = true; rejilla.material.opacity = 0.16; rejilla.position.y = 0.5; rejilla.visible = false; sc.add(rejilla);
-    try {   // reflejos suaves para que los metales no se vean negros
-      var es = new THREE.Scene(); es.add(new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x2a3348, side: THREE.BackSide })));
-      var strip = function (c, w, h, x, y, z) { var m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
-      strip(0xdddddd, 24, 8, 0, 18, 4); strip(0xffc890, 8, 16, -16, 2, 6); strip(0x8fb8ff, 8, 16, 16, 0, -6);
-      var pm = new THREE.PMREMGenerator(E.renderer); sc.environment = GFX.base = pm.fromScene(es, 0.06).texture; pm.dispose();
-    } catch (e0) { }
+    if (E.Graficos) E.Graficos.listo(E.renderer);
     ray = new THREE.Raycaster(); v2p = new THREE.Vector2();
     construido = true;
   }
@@ -303,7 +298,7 @@ function muestra(x, z, tipo) {
     for (j = 0; j < NG; j++) for (i = 0; i < NG; i++) { k = j * nm + i; idx.push(k, k + nm, k + 1, k + 1, k + nm, k + nm + 1); }
     var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), SZ);
     for (i = 0; i < 4; i++) { var o = OLAS[i]; glsl += ' d = vec2(' + o[0].toFixed(3) + ',' + o[1].toFixed(3) + '); ph = dot(d, p) * ' + o[2].toFixed(3) + ' + uT * ' + o[3].toFixed(3) + '; h += ' + o[4].toFixed(3) + ' * sin(ph); g += ' + (o[4] * o[2]).toFixed(5) + ' * cos(ph) * d;\n'; }
-    var mt = new THREE.MeshStandardMaterial({ color: 0x2f7fc4, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 });
+    var mt = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x2f7fc4).convertSRGBToLinear(), roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9 });
     mt.onBeforeCompile = function (sh) {
       sh.uniforms.uT = aguaU.uT; sh.uniforms.uPl = aguaU.uPl; sh.uniforms.uSky = aguaU.uSky; sh.uniforms.uDepth = aguaU.uDepth; sh.uniforms.uDInfo = aguaU.uDInfo; sh.uniforms.uQ = aguaU.uQ;
       sh.vertexShader = sh.vertexShader.split('#include <common>').join('#include <common>\nuniform float uT;\nuniform vec2 uPl;\nvarying float vCrest;\nvarying vec2 vWP;\nvoid olas(vec2 p, out float h, out vec2 g) { h = 0.0; g = vec2(0.0); vec2 d; float ph;\n' + glsl + '}')
@@ -352,7 +347,7 @@ function muestra(x, z, tipo) {
     var HI = SZ / 2 - 100, HO = 40000, fp = [-HO, 0, -HO, HO, 0, -HO, HO, 0, HO, -HO, 0, HO, -HI, 0, -HI, HI, 0, -HI, HI, 0, HI, -HI, 0, HI];
     var fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(fp), 3)); fg.setIndex([0, 4, 1, 1, 4, 5, 1, 5, 2, 2, 5, 6, 2, 6, 3, 3, 6, 7, 3, 7, 0, 0, 7, 4]); fg.boundingSphere = new THREE.Sphere(new THREE.Vector3(), HO * 1.5);
     marFar = new THREE.Mesh(fg, mt); marFar.position.y = AGUA_Y - 0.3; marFar.frustumCulled = false; sc.add(marFar);
-    var hm = new THREE.MeshStandardMaterial({ color: 0xd9ebf7, roughness: 0.85, metalness: 0 }), hg = new THREE.PlaneGeometry(80000, 40000);
+    var hm = new THREE.MeshStandardMaterial({ color: new THREE.Color(0xd9ebf7).convertSRGBToLinear(), roughness: 0.85, metalness: 0 }), hg = new THREE.PlaneGeometry(80000, 40000);
     hieloP = new THREE.Mesh(hg, hm); hieloP.rotation.x = -PI / 2; hieloP.frustumCulled = false; sc.add(hieloP); hieloQ = new THREE.Mesh(hg, hm); hieloQ.rotation.x = -PI / 2; hieloQ.frustumCulled = false; sc.add(hieloQ);
   }
   function actualizarAgua(dt, cx, cz) {
@@ -370,7 +365,7 @@ function muestra(x, z, tipo) {
   }
   var olasU = null, hierba = null, hierbaKey = '', bosques = null, hierbaU = { uT: { value: 0 } };
   function crearHierba(tipo) {
-    var pal = PALETA[tipo] || PALETA.tierra, N = 14000, g = new THREE.BufferGeometry(), pos = [], cl = [], i, k, a, B = 5, hw, hh, bx, bz, dx, dz, curv, cb = new THREE.Color(0x3a5a22), ct = new THREE.Color(0xffffff);
+    var pal = PALETA[tipo] || PALETA.tierra, N = 14000, g = new THREE.BufferGeometry(), pos = [], cl = [], i, k, a, B = 5, hw, hh, bx, bz, dx, dz, curv, cb = new THREE.Color(0x3a5a22).convertSRGBToLinear(), ct = new THREE.Color(0xffffff);
     for (i = 0; i < B; i++) {   // mata de 5 hojas finas, curvadas y de distinto alto: base oscura → punta clara
       a = i / B * 6.283 + (i % 2) * 0.5; hh = 0.38 + (i % 3) * 0.16; hw = 0.045; bx = Math.cos(a) * 0.09; bz = Math.sin(a) * 0.09; dx = Math.cos(a + 1.2); dz = Math.sin(a + 1.2); curv = 0.12 + (i % 2) * 0.08;
       var nx = -dz, nz = dx;   // ancho de la hoja
@@ -382,7 +377,7 @@ function muestra(x, z, tipo) {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cl), 3)); g.computeVertexNormals();
     var m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, color: 0xffffff, vertexColors: true });
     m.onBeforeCompile = function (sh) { sh.uniforms.uT = hierbaU.uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed.x += sin(uT * 1.7 + instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.23) * 0.1 * position.y / 0.5;\n transformed.z += cos(uT * 1.3 + instanceMatrix[3].z * 0.3) * 0.06 * position.y / 0.5;\n#endif'); };
-    var im = new THREE.InstancedMesh(g, m, N); im.frustumCulled = false; im.count = 0; im._c1 = new THREE.Color(pal.c1).multiplyScalar(1.15); im._c2 = new THREE.Color(pal.c2).multiplyScalar(1.2); im._cs = new THREE.Color(pal.seco);
+    var im = new THREE.InstancedMesh(g, m, N); im.frustumCulled = false; im.count = 0; im._c1 = new THREE.Color(pal.c1).convertSRGBToLinear().multiplyScalar(1.15); im._c2 = new THREE.Color(pal.c2).convertSRGBToLinear().multiplyScalar(1.2); im._cs = new THREE.Color(pal.seco).convertSRGBToLinear();
     im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); sc.add(im); return im;
   }
   var hMat = null, hQ = null, hE = null, hV = null, hS = null;
@@ -441,7 +436,7 @@ function muestra(x, z, tipo) {
     };
     CIE.e1 = mk(1500, 1.5); CIE.e2 = mk(140, 2.8); CIE.estr = new THREE.Group(); CIE.estr.add(CIE.e1, CIE.e2); g.add(CIE.estr);
     CIE.g = g; sc.add(g); CIE.dia = new THREE.Color(0x8cc4f2); CIE.noche = new THREE.Color(0x050a1f); CIE.cre = new THREE.Color(0xf2784b); CIE.solC = new THREE.Color(0xfff1e0); CIE.tmp = new THREE.Color();
-    CIE.s = new THREE.Vector3(); CIE.m = new THREE.Vector3(); CIE.ax = new THREE.Vector3(-0.3, 0, 1).normalize(); CIE.q = new THREE.Quaternion(); CIE.hn = new THREE.Color(0x35467a); CIE.hd = new THREE.Color(0xaac4e6); CIE.naranja = new THREE.Color(0xff7a3a);
+    CIE.s = new THREE.Vector3(); CIE.m = new THREE.Vector3(); CIE.ax = new THREE.Vector3(-0.3, 0, 1).normalize(); CIE.q = new THREE.Quaternion(); CIE.hn = new THREE.Color(0x35467a); CIE.hd = new THREE.Color(0xcfe4ff); CIE.naranja = new THREE.Color(0xff7a3a);
   }
   function actualizarCielo(dt, t) {
     if (!CIE.g || !cam) return; var d = Date.now() / CICLO_MS, a = (d - Math.floor(d)) * PI2, am = a + PI + (d * PI2) / FASES_LUNA, s = CIE.s, m = CIE.m, e, dia, tw, noche, col = CIE.tmp, R = 15000, lit;
@@ -456,34 +451,16 @@ function muestra(x, z, tipo) {
     if (bajoAgua) { col.setRGB(0.04, 0.29, 0.4).multiplyScalar(0.2 + 0.8 * dia); if (sc.background && sc.background.isColor) sc.background.copy(col); if (sc.fog) sc.fog.color.copy(col); }
     else { if (CIE.bg) CIE.bg.copy(col); if (CIE.fog) CIE.fog.color.copy(col); }
     if (aguaU.uSky.value) aguaU.uSky.value.copy(col);
-    luzSol.position.copy(s).multiplyScalar(100); luzSol.intensity = 2.3 * sstep(-0.05, 0.3, e); luzSol.color.copy(CIE.solC).lerp(CIE.naranja, (1 - sstep(0, 0.3, e)) * 0.6);
+    luzSol.position.copy(s).multiplyScalar(100); luzSol.intensity = 1.5 * sstep(-0.05, 0.3, e); luzSol.color.copy(CIE.solC).lerp(CIE.naranja, (1 - sstep(0, 0.3, e)) * 0.6);
     luzLuna.position.copy(m).multiplyScalar(100); luzLuna.intensity = (0.12 + 0.3 * (1 - s.dot(m)) * 0.5) * noche * sstep(-0.05, 0.15, m.y);
-    luzHemi.intensity = 0.3 + 0.45 * dia; luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
+    luzHemi.intensity = 0.18 + 0.07 * dia; E.renderer.toneMappingExposure = 1.1 - 0.15 * sstep(0.0, 0.35, e); luzHemi.color.copy(CIE.hn).lerp(CIE.hd, dia);
   }
 
   /* ---- GRÁFICOS: sombras del sol que siguen al jugador, reflejos del cielo (3 fases) y nitidez automática ---- */
-  var GFX = { noEnv: !/[?&]cielo=1/.test(global.location ? global.location.search : ''), noSom: /[?&]sombras=0/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
-  function crearEntornos(hexSky, hexGnd) {
-    if (!E.renderer || GFX.noEnv) return;
-    try {
-      var pm = new THREE.PMREMGenerator(E.renderer), ent = {}, sky = new THREE.Color(hexSky).convertSRGBToLinear(), gnd = new THREE.Color(hexGnd).convertSRGBToLinear(), blanco = new THREE.Color(1, 1, 1);
-      var def = {
-        dia: [sky.clone().multiplyScalar(0.09), sky.clone().lerp(blanco, 0.35).multiplyScalar(0.14), gnd.clone().multiplyScalar(0.05)],
-        ocaso: [new THREE.Color(0.02, 0.025, 0.06), new THREE.Color(0.16, 0.07, 0.035), gnd.clone().multiplyScalar(0.02)],
-        noche: [new THREE.Color(0.002, 0.003, 0.01), new THREE.Color(0.006, 0.008, 0.02), new THREE.Color(0.0015, 0.0015, 0.003)]
-      };
-      for (var k in def) {
-        var d = def[k], es = new THREE.Scene(), mt = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
-          uniforms: { zen: { value: new THREE.Vector3(d[0].r, d[0].g, d[0].b) }, hor: { value: new THREE.Vector3(d[1].r, d[1].g, d[1].b) }, gnd: { value: new THREE.Vector3(d[2].r, d[2].g, d[2].b) } },
-          vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-          fragmentShader: 'uniform vec3 zen; uniform vec3 hor; uniform vec3 gnd; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = h > 0.0 ? mix(hor, zen, pow(h, 0.55)) : mix(hor, gnd, 1.0 - smoothstep(-0.3, 0.0, h)); c = clamp(c, 0.0, 2.0); gl_FragColor = vec4(c, 1.0); }' });
-        var ms = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), mt); es.add(ms);
-        ent[k] = pm.fromScene(es, 0.04).texture; ms.geometry.dispose(); mt.dispose();
-      }
-      pm.dispose();
-      if (GFX.ent) for (var o in GFX.ent) GFX.ent[o].dispose();
-      GFX.ent = ent; GFX.fase = '';
-    } catch (e) { if (global.console) console.error(e); GFX.ent = null; }
+  var GFX = { noEnv: /[?&]cielo=0/.test(global.location ? global.location.search : ''), noSom: /[?&]sombras=0/.test(global.location ? global.location.search : ''), q: '', on: false, ent: null, base: null, fase: '', sw: 0, n: 0, at: 0, an: 0, ini: 0, buenos: 0, v: null, r: null, u: null, R: 70, ms: 1024 };
+  function crearEntornos() {   // reflejos del cielo: día, atardecer y noche (los de graficos.js + uno oscuro); se crean una sola vez
+    if (GFX.ent || !E.renderer || GFX.noEnv || !E.Graficos) return;
+    try { var en = E.Graficos.entornos(E.renderer); GFX.ent = { dia: en.dia, ocaso: en.tarde, noche: en.noche }; GFX.fase = ''; } catch (e) { if (global.console) console.error(e); GFX.ent = null; }
   }
   function sombrear() {   // marca como "proyecta / recibe sombra" lo que se haya añadido a la escena (edificios, rocas, criaturas...)
     var ex = [TERG, mar, orilla, deco, CIE.g, anillo, rejilla, suelo, cam, ghost && ghost.g], i;
@@ -501,9 +478,9 @@ function muestra(x, z, tipo) {
     var r = E.renderer, s = CIE.s; if (!r || !luzSol || !s || !cam) return;
     var q = jug.calidad, sh = luzSol.shadow, c = sh.camera, e = s.y, f = GFX.fase, nf;
     if (GFX.q !== q) {
-      GFX.q = q; GFX.on = q !== 'baja' && !GFX.noSom; GFX.ms = q === 'alta' ? 2048 : 1024; GFX.R = q === 'alta' ? 90 : 70;
+      GFX.q = q; GFX.on = q !== 'baja' && !GFX.noSom; GFX.ms = q === 'alta' ? 2048 : 1024; GFX.R = q === 'alta' ? 48 : 40;
       sh.mapSize.set(GFX.ms, GFX.ms); if (sh.map) { sh.map.dispose(); sh.map = null; }
-      c.left = c.bottom = -GFX.R; c.right = c.top = GFX.R; c.near = 1; c.far = 600; c.updateProjectionMatrix(); sh.bias = -0.0005; sh.normalBias = 0.06; luzSol.castShadow = GFX.on;
+      c.left = c.bottom = -GFX.R; c.right = c.top = GFX.R; c.near = 1; c.far = 600; c.updateProjectionMatrix(); sh.bias = -0.0004; sh.normalBias = 0.02; luzSol.castShadow = GFX.on;
     }
     // reflejos según la hora (con histéresis para que no parpadee)
     nf = e > 0.3 ? 'dia' : e > -0.08 ? 'ocaso' : 'noche';
@@ -516,7 +493,7 @@ function muestra(x, z, tipo) {
     a = v.dot(rr); b = v.dot(uu); v.addScaledVector(rr, Math.round(a / tex) * tex - a).addScaledVector(uu, Math.round(b / tex) * tex - b);
     if (GFX.on) { luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300); }
     r.shadowMap.autoUpdate = false;
-    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n & 1)) r.shadowMap.needsUpdate = true; }
+    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n % 4 === 0)) r.shadowMap.needsUpdate = true; }
     // nitidez automática: baja la resolución si los fps caen y la sube si sobran
     if (dt < 0.25) { GFX.at += dt; GFX.an++; if (GFX.at >= 1.5) {
       var fps = GFX.an / GFX.at, mx = Math.min(global.devicePixelRatio || 1, E.CALIDAD[q].dpr), cur = E.dprAuto || mx, n = cur; GFX.at = 0; GFX.an = 0; GFX.ini += 1.5;
@@ -526,11 +503,24 @@ function muestra(x, z, tipo) {
       }
     } }
   }
+  /* ---- PRUEBA ETAPA 1: una roca y un pico del visor (archivos originales, sin tocar) junto a la nave, para comparar con visor.html ---- */
+  var PR = { lista: [], n: 0 };
+  function quitarPrueba() { PR.n++; PR.lista.forEach(function (o) { try { E.Graficos.quitar(o); } catch (e) { } }); PR.lista = []; }
+  function pruebaEtapa1() {
+    var G = E.Graficos; if (!G) return; var tk = ++PR.n;
+    G.cargar(['juego/objetos/rocas_2.js', 'juego/objetos/picos.js'], function () {
+      if (tk !== PR.n || !sc || !pl || !TER) return;
+      [['roca', -8, 40], ['pico_pro', -4.5, 40]].forEach(function (d) {
+        try { var o = G.poner(sc, d[0], d[1], hT(d[1], d[2]), d[2]); PR.lista.push(o); } catch (e) { if (global.console) console.error(e); }
+      });
+      toast('PRUEBA: ROCA Y PICO DEL VISOR JUNTO A TU NAVE', 4);
+    });
+  }
   function ambientar(tipo) {   // suelo, mar y paisaje lejano de cada planeta
     var pj = PAISAJE[tipo] || PAISAJE.rocoso, agua = pj[3] != null, R = agua ? RADIO_BASE + 260 : 30000, i, j;
     limpiarTerreno(); TER = null; try { if (E.Rocas) E.Rocas.detener(); } catch (er0) { }
     if (PERFIL[tipo]) {   // planetas aterrizables: planeta redondo (tiles de terreno que dan la vuelta al mundo)
-      suelo.visible = false; TIPO = tipo; var pp = PALETA[tipo] || PALETA.tierra; TCC = { tmp: new THREE.Color() }; ['c1', 'c2', 'seco', 'tierra', 'roca', 'arena', 'nieve', 'bosque', 'hielo', 'tundra'].forEach(function (n) { TCC[n] = new THREE.Color(pp[n]); }); TCC.fondo = new THREE.Color('#12384c');
+      suelo.visible = false; TIPO = tipo; var pp = PALETA[tipo] || PALETA.tierra; TCC = { tmp: new THREE.Color() }; ['c1', 'c2', 'seco', 'tierra', 'roca', 'arena', 'nieve', 'bosque', 'hielo', 'tundra'].forEach(function (n) { TCC[n] = new THREE.Color(pp[n]).convertSRGBToLinear(); }); TCC.fondo = new THREE.Color('#12384c').convertSRGBToLinear();
       if (TMAT) { if (TMAT.map) TMAT.map.dispose(); TMAT.dispose(); } TMAT = materialTerreno(); try { if (E.Texturas) { E.Texturas.alCambiar = sincTexturas; E.Texturas.iniciar(THREE); sincTexturas(); } } catch (et) { if (global.console) console.error(et); }
       if (!TERG) { TERG = new THREE.Group(); sc.add(TERG); } TERG.visible = true; TER = { tipo: tipo }; actualizarTerreno(0, 160); iniciarRocas(); DEP.row = DEP.N; DEP.cx = 1e9; if (DEP.tex) actualizarProfundidad(0, 160, true);
     } else {
@@ -543,7 +533,7 @@ function muestra(x, z, tipo) {
       orilla = new THREE.Mesh(new THREE.RingGeometry(RADIO_BASE + 200, RADIO_BASE + 262, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })); orilla.rotation.x = -PI / 2; orilla.position.y = -0.2; sc.add(orilla);
       deco = new THREE.Group(); sc.add(deco);
     }
-    mar.visible = marFar.visible = agua; hieloP.visible = hieloQ.visible = !!PERFIL[tipo] && tipo !== 'desierto'; orilla.visible = false; if (agua) { mar.material.color.setHex(pj[3]); aguaU.uSky.value.setHex(pj[1]); }
+    mar.visible = marFar.visible = agua; hieloP.visible = hieloQ.visible = !!PERFIL[tipo] && tipo !== 'desierto'; orilla.visible = false; if (agua) { mar.material.color.setHex(pj[3]).convertSRGBToLinear(); aguaU.uSky.value.setHex(pj[1]); }
     for (i = deco.children.length - 1; i >= 0; i--) { var ch = deco.children[i]; deco.remove(ch); ch.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); }
     if (hierba) { sc.remove(hierba); hierba.geometry.dispose(); hierba = null; } hierbaKey = '';
     if (!bosques) { bosques = new THREE.Group(); sc.add(bosques); } while (bosques.children.length) bosques.remove(bosques.children[0]);
@@ -1404,9 +1394,10 @@ function muestra(x, z, tipo) {
       var vj = d.viaje || leer('viaje', null); viajeFin = (vj && (d.viaje || vj.key === pl.key) && vj.fin > Date.now()) ? vj.fin : 0; if (nave) nave.visible = !viajeFin;
       mostrarCapas(['planeta']); construirUI(); naveBaja = false; actualizarUI(); camara(); redimensionar5(E.ancho, E.alto);
       toast(viajeFin ? 'TELETRANSPORTE A ' + pl.nombre.toUpperCase() + ' · TU NAVE LLEGA EN ' + tiempoViaje() : 'ATERRIZASTE EN ' + pl.nombre.toUpperCase(), 3);
-      cargarBase();
+      cargarBase(); try { pruebaEtapa1(); } catch (ep) { if (global.console) console.error(ep); }
     },
     salir: function () {
+      quitarPrueba(); try { E.renderer.toneMappingExposure = 1.1; } catch (ex) { }
       var i; try { if (pl) guardarBase(); } catch (e0) { } mantO = null; ui.mant && ui.mant.classList.remove('on'); modoPie = false; sentado = null; for (i = 0; i < colocadas.length; i++) sc.remove(colocadas[i].g); colocadas = []; quitarGhost();
       if (nave) { sc.remove(nave); nave = null; } if (perro) { sc.remove(perro.group); perro = null; } try { if (E.Gusanos) E.Gusanos.detener(); } catch (eg2) { } pl = null;
     },
@@ -1452,6 +1443,7 @@ function muestra(x, z, tipo) {
       if (ghost) { rejilla.position.set(Math.round(ghost.g.position.x / 20) * 20, 0.5, Math.round(ghost.g.position.z / 20) * 20); }
       if (modoPie) actualizarPie(dt, t); else camara(); if (tToast > 0) { tToast -= dt; if (tToast <= 0) ui.toast.style.opacity = 0; }
       try { actualizarCielo(dt, t); } catch (ec) { if (global.console && !CIE.err) { CIE.err = 1; console.error(ec); } }
+      try { if (E.Graficos) E.Graficos.animar(t, dt); } catch (ea) { }
       try { actualizarGraficos(dt); } catch (eg2) { if (global.console && !GFX.err) { GFX.err = 1; console.error(eg2); } }
       E.renderer.shadowMap.enabled = GFX.on; E.renderer.render(sc, cam); E.renderer.shadowMap.enabled = false;
     }
