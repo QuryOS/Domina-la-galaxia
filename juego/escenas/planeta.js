@@ -28,12 +28,13 @@
     { id: 'muro', defensa: 'muro', nombre: 'Muro de piedra', archivo: ['muro_piedra.js', 'defensas.js'], fn: 'createDefMuro', desc: 'Columna + pared + columna. Se encaja solo con los demás muros.', esc: 10 },
     { id: 'porton', defensa: 'porton', nombre: 'Portón de piedra y metal', archivo: ['porton_piedra.js', 'defensas.js'], fn: 'createDefPorton', desc: 'Igual que un muro, con dos hojas que se abren con USAR.', esc: 10 },
     { id: 'torretaf', defensa: 'torretaf', nombre: 'Torreta futurista', archivo: ['torreta_futurista.js', 'defensas.js'], fn: 'createDefTorretaF', desc: 'Se coloca sobre la columna de un muro o portón.', esc: 10 },
-    { id: 'base_pc', req: 'createStoneFoundationSquare', base: 'c', lado: 10, mejora: 'base_mc', nombre: 'Base de piedra (cuadrada)', archivo: ['base_piedra.js', 'bases.js'], fn: 'createBasePiedraC', desc: 'Cimiento de 10 m. Se encaja con otras bases y se mejora a metal y metal duro. Solo a pie.', esc: 10 / 3, escY: 1.9 },
-    { id: 'base_pt', req: 'createStoneFoundationTriangle', base: 't', lado: 10, mejora: 'base_mt', nombre: 'Base de piedra (triangular)', archivo: ['base_piedra.js', 'bases.js'], fn: 'createBasePiedraT', desc: 'Cimiento triangular de 10 m por lado. Solo a pie.', esc: 10 / 3, escY: 1.9 },
-    { id: 'base_mc', req: 'createMetalFoundationSquare', base: 'c', lado: 10, mejora: 'base_dc', oculto: true, nombre: 'Base de metal (cuadrada)', archivo: ['base_metal.js', 'bases.js'], fn: 'createBaseMetalC', desc: 'Mejora de la base de piedra.', esc: 10 / 3, escY: 1.9 },
-    { id: 'base_mt', req: 'createMetalFoundationTriangle', base: 't', lado: 10, mejora: 'base_dt', oculto: true, nombre: 'Base de metal (triangular)', archivo: ['base_metal.js', 'bases.js'], fn: 'createBaseMetalT', desc: 'Mejora de la base de piedra.', esc: 10 / 3, escY: 1.9 },
-    { id: 'base_dc', req: 'createArmoredFoundationSquare', base: 'c', lado: 10, oculto: true, nombre: 'Base de metal duro (cuadrada)', archivo: ['base_metal_duro.js', 'bases.js'], fn: 'createBaseDuroC', desc: 'Mejora final.', esc: 10 / 3, escY: 1.9 },
-    { id: 'base_dt', req: 'createArmoredFoundationTriangle', base: 't', lado: 10, oculto: true, nombre: 'Base de metal duro (triangular)', archivo: ['base_metal_duro.js', 'bases.js'], fn: 'createBaseDuroT', desc: 'Mejora final.', esc: 10 / 3, escY: 1.9 },
+    { id: 'base_c', visor: 'base_cuadrada', base: 'c', lado: 3, nombre: 'Base cuadrada', archivoV: 'juego/objetos/bases_1.js', desc: 'Cimiento de 3 m. Se encaja con otras bases y se mejora en 5 niveles (madera, tablas, piedra, metal y nave). Solo a pie.', esc: 1, escY: 1 },
+    { id: 'base_t', visor: 'base_triangulo', base: 't', lado: 3, nombre: 'Base triangular', archivoV: 'juego/objetos/bases_1.js', desc: 'Cimiento triangular de 3 m por lado. Se mejora en 5 niveles. Solo a pie.', esc: 1, escY: 1 },
+    { id: 'base_q', visor: 'base_curva', base: 'q', lado: 3, nombre: 'Base curva', archivoV: 'juego/objetos/bases_1.js', desc: 'Cimiento curvo de 90°. Se mejora en 5 niveles. Solo a pie.', esc: 1, escY: 1 },
+    { id: 'pared', visor: 'pared', pared: 'r', nombre: 'Pared', archivoV: 'juego/objetos/paredes_1.js', desc: 'Pared de 3 m sobre el borde de una base. Si el sitio está ocupado, se apila encima (segundo piso). 5 niveles.', esc: 1 },
+    { id: 'pared_ventana', visor: 'pared_ventana', pared: 'r', nombre: 'Pared con ventana', archivoV: 'juego/objetos/paredes_1.js', desc: 'Igual que la pared, con ventanas.', esc: 1 },
+    { id: 'pared_curva', visor: 'pared_curva', pared: 'c', nombre: 'Pared curva', archivoV: 'juego/objetos/paredes_1.js', desc: 'Sigue el borde de la base curva.', esc: 1 },
+    { id: 'pared_curva_ventana', visor: 'pared_curva_ventana', pared: 'c', nombre: 'Pared curva con ventana', archivoV: 'juego/objetos/paredes_1.js', desc: 'Pared curva con ventanas.', esc: 1 },
     { id: 'astillero', nombre: 'Astillero planetario', archivo: 'astillero_planetario.js', fn: 'createAstillero', desc: 'Construye naves en el suelo.' }
   ];
   /* [color del suelo, cielo, estilo de suelo, color del mar (si tiene océano), color del sol] */
@@ -653,6 +654,11 @@ function muestra(x, z, tipo) {
   /* ---- estructuras ---- */
   function itemDe(id) { for (var i = 0; i < CATALOGO.length; i++) if (CATALOGO[i].id === id) return CATALOGO[i]; return null; }
   function asegurar(item, ok) {
+    if (item.visor) {
+      if (E.Graficos.tiene(item.visor)) return ok(true);
+      cargando = item.nombre; if (ui) ui.est.textContent = 'Preparando ' + item.nombre + '…';
+      return E.Graficos.cargar([item.archivoV], function () { cargando = ''; ok(E.Graficos.tiene(item.visor)); });
+    }
     function listo() { return typeof global[item.fn] === 'function' && (!item.req || typeof global[item.req] === 'function'); }
     if (listo()) return ok(true);
     cargando = item.nombre; if (ui) ui.est.textContent = 'Descargando ' + item.nombre + '…';
@@ -662,7 +668,26 @@ function muestra(x, z, tipo) {
       var a = arch[k++]; cargarScript(CONFIG.rutaEdificios + 'base/' + a, sig, function () { cargando = ''; ok(false); });
     })();
   }
+  function ghostVisor(v, on, ok) {   // fantasma translúcido: copia los materiales de ESTA instancia (los originales se comparten)
+    var u = v.userData;
+    if (!on) { if (u._gh) { u._gh.forEach(function (m) { m.dispose(); }); u._gh = null; } return; }
+    if (!u._gh) { u._gh = []; u.verLetrero = false; v.traverse(function (m) { if (!m.isMesh || !m.material) return; var c = Array.isArray(m.material) ? m.material.map(function (x) { return x.clone(); }) : m.material.clone(); [].concat(c).forEach(function (x) { x.transparent = true; x.opacity = 0.55; u._gh.push(x); }); m.material = c; }); }
+    u._gh.forEach(function (x) { if (x.emissive) { x.emissive.setHex(ok ? 0x103a18 : 0x4a1010); x.emissiveIntensity = 1; } });
+  }
+  function instanciarVisor(item) {   // bases y paredes de bases_1.js / paredes_1.js: 1 unidad = 1 m; el pie del objeto queda en el suelo (g.y)
+    var v = E.Graficos.crear(item.visor), w = new THREE.Group(), raiz = new THREE.Group(), q = item.base, o;
+    v.position.set(0, 0.575, 0); w.add(v); raiz.add(w); sc.add(raiz);
+    var api = { group: w, visor: v, topY: item.base ? 0.5 : 3, shape: q ? (q === 't' ? 'triangle' : q === 'q' ? 'curve' : 'square') : null, setGhost: function (on, ok) { ghostVisor(v, on, ok); }, update: function (t) {
+      if (Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > 60) return; var d = Math.min(0.1, t - (api._t || t)); api._t = t; try { v.userData.animar(t, d); } catch (e) { } } };
+    o = { item: item, api: api, g: raiz, vz: v, niv: 0, r: 2.1, hw: 1.5, hd: 1.5, ed: null, inr: 0, top: item.base ? 0.5 : 3 };
+    if (q) {
+      o.ed = v.userData.enganches.map(function (e) { return { x: e.x, z: e.z, ang: Math.atan2(e.nx, e.nz), len: 3 }; });
+      o.inr = q === 't' ? 0.866 : 1.5; o.r = q === 't' ? 1.73 : 2.12; o.hw = o.hd = q === 't' ? 1.26 : 1.5;
+    } else { o.r = item.pared === 'c' ? 2.1 : 1.6; o.hw = item.pared === 'c' ? 1.5 : 1.5; o.hd = item.pared === 'c' ? 1.5 : 0.2; }
+    return o;
+  }
   function instanciar(item) {   // modelo en metros, apoyado en el suelo, con su radio de huella
+    if (item.visor) { try { return instanciarVisor(item); } catch (ev) { if (global.console) console.error(ev); return null; } }
     var api = null; try { api = global[item.fn](THREE, { accent: jug.acento }); } catch (e) { if (global.console) console.error(e); }
     if (!api || !api.group) return null;
     if (/^pista/.test(item.id) && api.demo === true && typeof api.setState === 'function') { try { api.setState('working'); } catch (e) { } }   // sin nave de demostración aterrizando
@@ -774,25 +799,26 @@ function muestra(x, z, tipo) {
     }
     return null;
   }
-  function guardarBase() { guardar('base_' + key, colocadas.map(function (o) { return { i: o.item.id, x: Math.round(o.x * 100) / 100, z: Math.round(o.z * 100) / 100, y: Math.round((o.g.position.y || 0) * 100) / 100, r: o.rot, fin: o.fin || 0, dur: o.dur || 0, v: o.vida == null ? undefined : Math.round(o.vida * 10) / 10, b: o.bod, tm: o.tm }; }));
+  function guardarBase() { guardar('base_' + key, colocadas.map(function (o) { return { i: o.item.id, x: Math.round(o.x * 100) / 100, z: Math.round(o.z * 100) / 100, y: Math.round((o.g.position.y || 0) * 100) / 100, r: o.rot, fin: o.fin || 0, dur: o.dur || 0, v: o.vida == null ? undefined : Math.round(o.vida * 10) / 10, b: o.bod, tm: o.tm, n: o.vz ? (o.niv || 0) : undefined }; }));
     var cs = leer('colonias', {}) || {}; if (colocadas.length) cs[key] = { key: key, nombre: pl.nombre, tipo: pl.tipo, x: pl.x || 0, y: pl.y || 0, z: pl.z || 0, r: pl.r || 1000, estructuras: colocadas.length, naves: (cs[key] && cs[key].naves) || [] }; else delete cs[key]; guardar('colonias', cs); }
+  var IDV = { base_pc: ['base_c', 2], base_pt: ['base_t', 2], base_mc: ['base_c', 3], base_mt: ['base_t', 3], base_dc: ['base_c', 4], base_dt: ['base_t', 4] };   // bases de versiones anteriores
   function cargarBase() {
     var lst = leer('base_' + key, []) || [], i = 0;
     ui.est.textContent = lst.length ? 'Reconstruyendo la base…' : '';
     (function sig() {
       if (!pl || i >= lst.length) { actualizarPilares(); actualizarUI(); try { sincronizarHangares(); } catch (eh) { } try { crearPerro(); } catch (ep0) { } try { iniciarGusanos(); } catch (eg0) { } return; }
-      var e = lst[i++], item = itemDe(e.i); if (!item) return sig();
+      var e = lst[i++]; if (IDV[e.i]) { e.n = IDV[e.i][1]; e.i = IDV[e.i][0]; } var item = itemDe(e.i); if (!item) return sig();
       asegurar(item, function (ok) {
-        if (ok && pl) { var o = instanciar(item); if (o) { o.x = e.x; o.z = e.z; o.rot = e.r || 0; o.fin = jug.pruebas ? 0 : (e.fin || 0); o.dur = e.dur || 0; if (o.fin && o.fin > Date.now() && o.dur) prepararObra(o); o.vida = e.v; o.bod = e.b; o.tm = e.tm; iniMant(o); if (o.mant) { o.vida = o.vida == null ? 100 : o.vida; tickMant(o, Math.min(Date.now(), o.tm + MAX_OFFLINE)); o.tm = Date.now(); } o.g.position.set(o.x, e.y || 0, o.z); o.g.rotation.y = o.rot; o.g.userData.idx = true; colocadas.push(o); } }
+        if (ok && pl) { var o = instanciar(item); if (o) { o.x = e.x; o.z = e.z; o.rot = e.r || 0; o.fin = jug.pruebas ? 0 : (e.fin || 0); o.dur = e.dur || 0; if (o.fin && o.fin > Date.now() && o.dur) prepararObra(o); o.vida = e.v; o.bod = e.b; o.tm = e.tm; if (o.vz) { o.niv = e.n || 0; try { o.vz.userData.ponerNivel(o.niv, true); } catch (ev) { } } iniMant(o); if (o.mant) { o.vida = o.vida == null ? 100 : o.vida; tickMant(o, Math.min(Date.now(), o.tm + MAX_OFFLINE)); o.tm = Date.now(); } o.g.position.set(o.x, e.y || 0, o.z); o.g.rotation.y = o.rot; o.g.userData.idx = true; colocadas.push(o); } }
         setTimeout(sig, 0);
       });
     })();
   }
   function elegir(item, sinCosto) {
     ultItem = item;
-    if (item.base && !modoPie) { toast('LAS BASES SOLO SE COLOCAN A PIE · PULSA BAJAR A PIE', 2.6); return; }
+    if ((item.base || item.pared) && !modoPie) { toast('LAS BASES Y PAREDES SOLO SE COLOCAN A PIE · PULSA BAJAR A PIE', 2.6); return; }
     if (item.defensa) { if (stockDe(item.id) <= 0) { toast('NO TIENES · CÓMPRALO EN UNA ESTACIÓN', 2.2); return; } if (colocadas.length - nEst() >= MAX_DEF) { toast('LÍMITE DE DEFENSAS'); return; } }
-    else { if (item.base ? nBases() >= 150 : nEst() >= MAX_EST) { toast(item.base ? 'LÍMITE DE BASES' : 'LÍMITE DE ' + MAX_EST + ' ESTRUCTURAS'); return; } if (!sinCosto && !alcanza(COSTOS[item.id])) { toast('NO TIENES ' + falta(COSTOS[item.id]).toUpperCase(), 2); return; } }
+    else { if (item.base ? nBases() >= 150 : item.pared ? nParedes() >= 400 : nEst() >= MAX_EST) { toast(item.base ? 'LÍMITE DE BASES' : item.pared ? 'LÍMITE DE PAREDES' : 'LÍMITE DE ' + MAX_EST + ' ESTRUCTURAS'); return; } if (!sinCosto && !alcanza(COSTOS[item.id])) { toast('NO TIENES ' + falta(COSTOS[item.id]).toUpperCase(), 2); return; } }
     quitarGhost(); modoBorrar = false; itemSel = item; ui.panel.classList.remove('on');
     asegurar(item, function (ok) {
       if (!ok || itemSel !== item) { if (!ok) { toast('NO SE PUDO DESCARGAR'); itemSel = null; } actualizarUI(); return; }
@@ -803,7 +829,8 @@ function muestra(x, z, tipo) {
   }
   /* ---- costos de construcción y mantenimiento ---- */
   var N1 = { piedra: 60, hierro: 20, cobre: 10 }, N2 = { piedra: 150, hierro: 60, cobre: 30, titanio: 10, piezas: 10 }, N3 = { piedra: 400, hierro: 150, cobre: 80, titanio: 40, oro: 10, piezas: 30 };
-  var COSTOS = { base_pc: { piedra: 8 }, base_pt: { piedra: 4 }, base_mc: { hierro: 20, piedra: 4 }, base_mt: { hierro: 10, piedra: 2 }, base_dc: { hierro: 30, titanio: 4 }, base_dt: { hierro: 15, titanio: 2 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
+  var COSTOS = { base_c: { piedra: 2 }, base_t: { piedra: 1 }, base_q: { piedra: 2 }, pared: { piedra: 2 }, pared_ventana: { piedra: 2 }, pared_curva: { piedra: 3 }, pared_curva_ventana: { piedra: 3 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
+  var COSTO_NIV = [null, { piedra: 4 }, { piedra: 8 }, { hierro: 10, piedra: 4 }, { titanio: 6, hierro: 10 }], NOM_NIV = ['Madera fina', 'Tablas', 'Piedra', 'Metal', 'Nave espacial'];   // mejorar una base o pared al nivel 1..4
   var DIA = 86400, REGEN = 100 / DIA, DECAY = 100 / (3 * DIA), MAX_OFFLINE = 48 * 3600 * 1000, DIAS_BODEGA = 14;
   /* barra rápida (como en los juegos de supervivencia) y mochila: lo que compraste (muros, portones, torretas…) y tus recursos */
   var hotSel = 0, hotSig = '';
@@ -839,7 +866,7 @@ function muestra(x, z, tipo) {
   function invL() { return leer('inv', {}) || {}; }
   function alcanza(c) { if (!c || jug.pruebas) return true; var iv = invL(), k; for (k in c) if ((iv[k] || 0) < c[k]) return false; return true; }
   function gastar(c, f) { if (!c || jug.pruebas) return; var iv = invL(), k; for (k in c) iv[k] = Math.max(0, (iv[k] || 0) + (f || -1) * c[k]); guardar('inv', iv); }
-  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^base_/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
+  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^(base_|pared)/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
   function iniMant(o) { o.mant = mantDe(o.item.id); if (o.mant) { if (o.vida == null) o.vida = 100; if (!o.bod) o.bod = {}; o.tm = o.tm || Date.now(); } }
   function tickMant(o, ahora) {
     var m = o.mant; if (!m || o.fin) return; var dt = (ahora - o.tm) / 1000; if (dt <= 0) return; o.tm = ahora;
@@ -851,7 +878,8 @@ function muestra(x, z, tipo) {
   function estadoVida(o) { return o.vida <= 0 ? 'EN RUINAS' : o.vida < 35 ? 'DAÑADO' : 'OPERATIVO'; }
   /* ---- defensas: muros y portones que se encajan columna con columna; torretas sobre las columnas ---- */
   var MAX_DEF = 120, K = 10, ALTO_COL = 2.92 * K;   // las defensas se construyen 10 veces más grandes que el modelo original (el muro mide 70 m)
-  function nEst() { var n = 0, i; for (i = 0; i < colocadas.length; i++) if (!colocadas[i].item.defensa && !colocadas[i].item.base) n++; return n; }
+  function nEst() { var n = 0, i; for (i = 0; i < colocadas.length; i++) if (!colocadas[i].item.defensa && !colocadas[i].item.base && !colocadas[i].item.pared) n++; return n; }
+  function nParedes() { var n = 0, i; for (i = 0; i < colocadas.length; i++) if (colocadas[i].item.pared) n++; return n; }
   function nBases() { var n = 0, i; for (i = 0; i < colocadas.length; i++) if (colocadas[i].item.base) n++; return n; }
   function stockDe(id) { var s = leer('stock', {}) || {}; return s[id] || 0; }
   function stockMas(id, d) { var s = leer('stock', {}) || {}; s[id] = Math.max(0, (s[id] || 0) + d); guardar('stock', s); }
@@ -947,8 +975,8 @@ function muestra(x, z, tipo) {
     g.position.set(x, 0, z); g.rotation.y = rot; ghost.okDef = validaBase(x, z, rot); return ghost.okDef;
   }
   function huerfanasBase() {   // lo que estaba sobre una base demolida se retira (muros al stock, edificios devuelven la mitad)
-    var i, o, ch = false, kk, rf;
-    for (i = colocadas.length - 1; i >= 0; i--) { o = colocadas[i]; if (esBase(o) || o.item.defensa === 'torretaf' || !(o.g.position.y > 0.1)) continue;
+    var i, o, ch = false, kk, rf; huerfanasPared();
+    for (i = colocadas.length - 1; i >= 0; i--) { o = colocadas[i]; if (esBase(o) || o.item.pared || o.item.defensa === 'torretaf' || !(o.g.position.y > 0.1)) continue;
       if (!baseBajo(o.x, o.z, 2)) { sc.remove(o.g); colocadas.splice(i, 1); if (o.item.defensa) stockMas(o.item.id, 1); else if (COSTOS[o.item.id] && !jug.pruebas) { rf = {}; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); } ch = true; } }
     if (ch) { huerfanas(); actualizarPilares(); }
   }
@@ -995,11 +1023,12 @@ function muestra(x, z, tipo) {
   function colocar() {
     if (!ghost) return; var x = ghost.g.position.x, z = ghost.g.position.z, df = ghost.item.defensa;
     if (Math.hypot(x, z) + (ghost.r || 0) > RADIO_PLANO) { toast('FUERA DE LA ZONA DE BASE · el círculo celeste marca el límite', 2.4); return; }
-    if ((df || ghost.item.base) ? !ghost.okDef : !valida(x, z, ghost.r, null, ghost.g.rotation.y, ghost.hw, ghost.hd, BASE_SOPORTE ? baseBajo(x, z, 0) : null)) { toast(df === 'torretaf' ? 'PONLA SOBRE UNA COLUMNA' : 'NO CABE AQUÍ'); return; }
+    if ((df || ghost.item.base || ghost.item.pared) ? !ghost.okDef : !valida(x, z, ghost.r, null, ghost.g.rotation.y, ghost.hw, ghost.hd, BASE_SOPORTE ? baseBajo(x, z, 0) : null)) { toast(df === 'torretaf' ? 'PONLA SOBRE UNA COLUMNA' : 'NO CABE AQUÍ'); return; }
     if (df) { if (stockDe(ghost.item.id) <= 0) { toast('NO TE QUEDAN'); return; } stockMas(ghost.item.id, -1); }
     else { if (!alcanza(COSTOS[ghost.item.id])) { toast('NO TIENES ' + falta(COSTOS[ghost.item.id]).toUpperCase(), 2); return; } gastar(COSTOS[ghost.item.id]); }
     var o = ghost; ghost = null; itemSel = null; o.x = x; o.z = z; o.rot = o.g.rotation.y; try { if (o.api.setGhost) o.api.setGhost(false); } catch (e) { }
-    o.dur = jug.pruebas ? 0 : (DUR[o.item.id] || 30) * 1000; o.fin = o.dur ? Date.now() + o.dur : 0; if (o.dur) prepararObra(o);
+    o.dur = (jug.pruebas || o.vz) ? 0 : (DUR[o.item.id] || 30) * 1000; o.fin = o.dur ? Date.now() + o.dur : 0; if (o.dur) prepararObra(o);
+    if (o.vz) { o.niv = 0; try { o.vz.userData.verLetrero = true; o.vz.userData.ponerNivel(0); } catch (ev) { } }
     iniMant(o); colocadas.push(o); actualizarPilares(); guardarBase(); toast(o.dur ? 'CONSTRUYENDO · ' + Math.round(o.dur / 1000) + ' s' : 'CONSTRUIDO', 1.4); actualizarUI();
     if (modoCons) { var it0 = o.item; setTimeout(function () { if (modoCons && !ghost && !itemSel) elegir(it0, true); }, 0); }
   }
@@ -1011,7 +1040,7 @@ function muestra(x, z, tipo) {
   }
   function borrarEn(px, py) {
     var o = estructuraEn(px, py); if (!o) return;
-    sc.remove(o.g); colocadas.splice(colocadas.indexOf(o), 1); if (o.item.defensa) { stockMas(o.item.id, 1); huerfanas(); actualizarPilares(); } else if (o.item.base) { huerfanasBase(); if (COSTOS[o.item.id] && !jug.pruebas) { var rb = {}, kb; for (kb in COSTOS[o.item.id]) rb[kb] = Math.floor(COSTOS[o.item.id][kb] / 2); gastar(rb, 1); } } else if (COSTOS[o.item.id] && !jug.pruebas) { var rf = {}, kk; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); toast('RECUPERAS LA MITAD DE LOS MATERIALES', 1.6); } guardarBase(); toast('DEMOLIDO: ' + o.item.nombre.toUpperCase(), 1.4); actualizarUI();
+    sc.remove(o.g); colocadas.splice(colocadas.indexOf(o), 1); if (o.item.defensa) { stockMas(o.item.id, 1); huerfanas(); actualizarPilares(); } else if (o.item.pared) { huerfanasPared(); if (COSTOS[o.item.id] && !jug.pruebas) { var rp = {}, kp; for (kp in COSTOS[o.item.id]) rp[kp] = Math.floor(COSTOS[o.item.id][kp] / 2); gastar(rp, 1); } } else if (o.item.base) { huerfanasBase(); if (COSTOS[o.item.id] && !jug.pruebas) { var rb = {}, kb; for (kb in COSTOS[o.item.id]) rb[kb] = Math.floor(COSTOS[o.item.id][kb] / 2); gastar(rb, 1); } } else if (COSTOS[o.item.id] && !jug.pruebas) { var rf = {}, kk; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); toast('RECUPERAS LA MITAD DE LOS MATERIALES', 1.6); } guardarBase(); toast('DEMOLIDO: ' + o.item.nombre.toUpperCase(), 1.4); actualizarUI();
   }
 
   /* ---- interfaz ---- */
@@ -1028,9 +1057,9 @@ function muestra(x, z, tipo) {
     ui.bModo = el('button', 'jn-btn', ui.barra, 'MODO DE TIRO'); ui.bModo.onclick = function () { if (EQ.o && EQ.o.userData.modo) { var tx = EQ.o.userData.modo(); if (tx) toast(String(tx).toUpperCase(), 1.4); } };
     ui.bCons = el('button', 'jn-btn', ui.barra, 'CONSTRUIR'); ui.bCons.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'c'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
     ui.bEdif = el('button', 'jn-btn', ui.barra, 'EDIFICACIONES'); ui.bEdif.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'e'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
-    ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR BASE'); ui.bMej.onclick = function () { mejorarBase(cercaM); };
+    ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR'); ui.bMej.onclick = function () { mejorarBase(cercaM); };
     ui.bCol = el('button', 'jn-btn jn-grande', ui.barra, 'COLOCAR'); ui.bCol.addEventListener('pointerdown', function (ev) { colocar(); ev.preventDefault(); });
-    ui.bRot = el('button', 'jn-btn', ui.barra, 'GIRAR'); ui.bRot.addEventListener('pointerdown', function (ev) { var b0 = ghost && ghost.item.base; rotG += b0 === 't' ? PI / 3 : b0 === 'c' ? PI / 2 : PI / 4; ev.preventDefault(); });
+    ui.bRot = el('button', 'jn-btn', ui.barra, 'GIRAR'); ui.bRot.addEventListener('pointerdown', function (ev) { var b0 = ghost && ghost.item.base; rotG += b0 === 't' ? PI / 3 : (b0 === 'c' || b0 === 'q') ? PI / 2 : PI / 4; ev.preventDefault(); });
     ui.bCan = el('button', 'jn-btn', ui.barra, 'CANCELAR'); ui.bCan.onclick = function () { quitarGhost(); if (modoCons) { pintarCatalogo(); ui.panel.classList.add('on'); } actualizarUI(); };
     ui.bTer = el('button', 'jn-btn', ui.barra, '3.ª PERSONA'); ui.bTer.onclick = function () { terceraP = !terceraP; actualizarUI(); };
     ui.bSalC = el('button', 'jn-btn', ui.barra, 'SALIR DE CONSTRUIR'); ui.bSalC.onclick = salirCons;
@@ -1084,7 +1113,7 @@ function muestra(x, z, tipo) {
     (function sig() {
       var q = colaMini.shift(); if (!q) { miniOn = false; return; }
       asegurar(q[0], function (ok) {
-        var url = ''; if (ok) url = E.Iconos.miniatura(q[0].id, function () { var api = global[q[0].fn](THREE, { accent: jug.acento }); if (/^pista/.test(q[0].id) && api.demo === true && api.setState) { try { api.setState('working'); } catch (e) { } } return api.group; }, 168);
+        var url = ''; if (ok) url = E.Iconos.miniatura(q[0].id, function () { if (q[0].visor) return E.Graficos.crear(q[0].visor); var api = global[q[0].fn](THREE, { accent: jug.acento }); if (/^pista/.test(q[0].id) && api.demo === true && api.setState) { try { api.setState('working'); } catch (e) { } } return api.group; }, 168);
         try { q[1](url); } catch (e2) { } setTimeout(sig, 30);
       });
     })();
@@ -1096,15 +1125,41 @@ function muestra(x, z, tipo) {
   var cercaM = null, modoCons = false, ultItem = null;
   function falta(c) { var iv = invL(), k; if (!c || jug.pruebas) return ''; for (k in c) if ((iv[k] || 0) < c[k]) return k; return ''; }
   function salirCons() { modoCons = false; modoBorrar = false; quitarGhost(); ui.panel.classList.remove('on'); actualizarUI(); }
-  function mejorarBase(o) {
-    if (!o || !o.item.mejora) return; var it2 = itemDe(o.item.mejora), co = COSTOS[it2.id];
-    if (!alcanza(co)) { toast('TE FALTAN MATERIALES PARA MEJORAR', 2.2); return; }
-    asegurar(it2, function (ok) {
-      if (!ok) { toast('NO SE PUDO DESCARGAR'); return; } var n = instanciar(it2); if (!n) { toast('ERROR AL CREAR'); return; }
-      gastar(co); n.x = o.x; n.z = o.z; n.rot = o.rot; n.vida = o.vida; n.tm = Date.now(); n.dur = jug.pruebas ? 0 : 10000; n.fin = n.dur ? Date.now() + n.dur : 0;
-      n.g.position.set(o.x, o.g.position.y || 0, o.z); n.g.rotation.y = o.rot; n.g.userData.idx = true; if (n.fin) prepararObra(n);
-      var ix = colocadas.indexOf(o); cm.x = 1e9; sc.remove(o.g); sc.add(n.g); colocadas[ix] = n; cercaM = null; iniMant(n); actualizarPilares(); guardarBase(); toast('BASE MEJORADA', 1.6); actualizarUI();
-    });
+  function mejorarBase(o) {   // sube un nivel (bases y paredes): madera → tablas → piedra → metal → nave
+    if (!o || !o.vz) return; var n = (o.niv || 0) + 1; if (n > 4) { toast('YA ESTÁ AL NIVEL MÁXIMO', 1.6); return; }
+    var co = COSTO_NIV[n]; if (!jug.pruebas && !alcanza(co)) { toast('TE FALTAN MATERIALES PARA MEJORAR', 2.2); return; }
+    if (!jug.pruebas) gastar(co); o.niv = n; try { o.vz.userData.ponerNivel(n); } catch (e) { }
+    o._cj = null; cm.x = 1e9; setTimeout(function () { o._cj = null; cm.x = 1e9; }, 2400);
+    guardarBase(); toast('MEJORADO A ' + NOM_NIV[n].toUpperCase(), 1.6); actualizarUI();
+  }
+  /* ---- paredes: van sobre el borde de una base (o encima de otra pared); usan ponerSobre() del objeto con un "proxy" de la base ---- */
+  var PRX = null;
+  function posPared(cx, cz) {
+    var G = ghost, v = G.vz, u = v.userData, curva = G.item.pared === 'c', best = null, bd = 1e9, i, j, b, k, h, p, d;
+    PRX = PRX || new THREE.Object3D();
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!b.item.base || b.fin) continue; if (curva && b.item.base !== 'q') continue;
+      PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
+      for (j = 0; j < (curva ? 1 : b.ed.length); j++) {
+        if (!u.ponerSobre(PRX, j)) continue; var X = v.position.x, Z = v.position.z, Y = v.position.y - 0.575, R = v.rotation.y;
+        for (k = 0; k < 3; k++) { h = null; for (p = 0; p < colocadas.length; p++) { var w = colocadas[p]; if (w.item.pared === G.item.pared && Math.hypot(w.x - X, w.z - Z) < 0.3 && Math.abs(w.g.position.y - Y) < 0.2) { h = w; break; } } if (!h) break; Y += 3; }
+        if (k >= 3) continue; d = Math.hypot(X - cx, Z - cz) + k * 0.01; if (d < 10 && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } } }
+    v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
+    if (best) { G.g.position.set(best.x, best.y, best.z); G.g.rotation.y = best.r; G.okDef = true; } else { G.g.position.set(cx, 0, cz); G.g.rotation.y = 0; G.okDef = false; }
+    return G.okDef;
+  }
+  function paredSoportada(o) {
+    var y = o.g.position.y, i, b, w;
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i];
+      if (b.item.base && !b.fin && Math.abs(y - (b.g.position.y + 0.5)) < 0.2 && Math.hypot(b.x - o.x, b.z - o.z) < 3.2 && dentroBase(b, o.x, o.z, 0.7)) return true;
+      if (b !== o && b.item.pared === o.item.pared && Math.hypot(b.x - o.x, b.z - o.z) < 0.3 && Math.abs(b.g.position.y + 3 - y) < 0.2) return true; }
+    return false;
+  }
+  function huerfanasPared() {   // las paredes sin base o sin la pared de abajo se retiran (devuelven la mitad)
+    var i, o, ch = true, kk, rf, n = 0;
+    while (ch && n++ < 6) { ch = false;
+      for (i = colocadas.length - 1; i >= 0; i--) { o = colocadas[i]; if (!o.item.pared || paredSoportada(o)) continue;
+        sc.remove(o.g); colocadas.splice(i, 1); if (COSTOS[o.item.id] && !jug.pruebas) { rf = {}; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); } ch = true; } }
+    cm.x = 1e9;
   }
   var catModo = 'c';   // 'c' = CONSTRUIR (bases y defensas) · 'e' = EDIFICACIONES
   function pintarCatalogo() {
@@ -1112,9 +1167,9 @@ function muestra(x, z, tipo) {
     var cr = el('div', 'jn-cred', L, 'TU INVENTARIO · ' + ['piedra', 'hierro', 'cobre', 'titanio', 'oro', 'piezas'].map(function (k) { return E.Iconos.svg(k, 16) + (invL()[k] || 0); }).join('  ')); cr.style.fontSize = '13px';
     if (jug.pruebas) el('div', 'jn-lb-nota', L, 'Modo pruebas: construir no cuesta materiales.');
     var g = el('div', 'jn-grid jn-grid-cat', L);
-    el('div', 'jn-lb-nota', L, catModo === 'c' ? 'Bases (empiezan de piedra y se mejoran a metal y metal duro) y defensas. Las bases solo se colocan a pie.' : 'Edificios y edificaciones.');
+    el('div', 'jn-lb-nota', L, catModo === 'c' ? 'Bases y paredes (5 niveles: madera, tablas, piedra, metal y nave) y defensas. Las bases y paredes solo se colocan a pie.' : 'Edificios y edificaciones.');
     CATALOGO.forEach(function (it) {
-      if (it.oculto || (!!(it.base || it.defensa)) !== (catModo === 'c')) return;
+      if (it.oculto || (!!(it.base || it.defensa || it.pared)) !== (catModo === 'c')) return;
       var c = E.Iconos.cuadro(g, { html: '<span class="jn-cuad-cargando">…</span>', titulo: it.nombre, sub: it.desc }), im = c.querySelector('.jn-cuad-im');
       miniDe(it, function (url) { if (url && im && im.parentNode) { var i = new Image(); i.src = url; i.className = 'jn-cuad-img'; im.insertBefore(i, im.firstChild); var w = im.querySelector('.jn-cuad-cargando'); if (w) w.remove(); } });
       var b;
@@ -1147,7 +1202,7 @@ function muestra(x, z, tipo) {
     if (!ui) return; var pon = !!(ghost || itemSel), pie = modoPie, sen = !!sentado;
     function vis(b, v) { b.style.display = v ? '' : 'none'; }
     ui.tit.textContent = pl ? pl.nombre.toUpperCase() + ' · BASE ' + nEst() + '/' + MAX_EST + (colocadas.length > nEst() ? ' · DEFENSAS ' + (colocadas.length - nEst()) : '') : '';
-    vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, modoCons && !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.item.mejora) { var cm2 = COSTOS[cercaM.item.mejora]; ui.bMej.textContent = 'MEJORAR A ' + itemDe(cercaM.item.mejora).nombre.split('(')[0].replace('Base de ', '').toUpperCase().trim(); } vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
+    vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, modoCons && !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.vz) ui.bMej.textContent = 'MEJORAR A ' + NOM_NIV[(cercaM.niv || 0) + 1].toUpperCase(); vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
     vis(ui.bNave, !sen && !pon && !(!pie && modoBorrar)); vis(ui.bBor, modoCons || (!pie && !pon)); ui.bBor.textContent = modoBorrar ? 'LISTO' : 'DEMOLER'; vis(ui.bDes, !sen && !pon);
     vis(ui.bTer, pie && !sen); ui.bTer.textContent = terceraP ? '1.ª PERSONA' : '3.ª PERSONA';
     vis(ui.bEq, pie && !sen && !pon); vis(ui.bRec, pie && !sen && !pon && EQ.arma); vis(ui.bModo, pie && !sen && !pon && EQ.arma);
@@ -1316,6 +1371,7 @@ function muestra(x, z, tipo) {
     if (o.item.base && o.api && o.api.shape) {   // las bases chocan con UN bloque exacto (su forma), no con cientos de piedritas
       var Sd = 3.03, TP = o.api.topY || 0.8, geo, bx;   // un pelín más grande: así las bases vecinas se solapan y no queda rendija por la que caer
       if (o.api.shape === 'triangle') { var Rr = 3.04 / Math.sqrt(3), sh = new THREE.Shape(); sh.moveTo(0, -Rr); sh.lineTo(1.52, Rr / 2); sh.lineTo(-1.52, Rr / 2); geo = new THREE.ExtrudeGeometry(sh, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
+      else if (o.api.shape === 'curve') { var shc = new THREE.Shape(), ic, fc; shc.moveTo(1.52, 1.5); shc.lineTo(-1.52, 1.5); shc.lineTo(-1.52, -1.52); for (ic = 0; ic <= 18; ic++) { fc = (1 - ic / 18) * Math.PI / 2; shc.lineTo(-1.5 + Math.cos(fc) * 3.04, -(-1.5 + Math.sin(fc) * 3.04)); } geo = new THREE.ExtrudeGeometry(shc, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
       else { geo = new THREE.BoxGeometry(Sd, TP, Sd); geo.translate(0, TP / 2, 0); }
       var px0 = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); px0.visible = false; px0.name = 'colision_base'; o.api.group.add(px0); o.g.updateMatrixWorld(true);
       bx = new THREE.Box3().setFromObject(px0); o._cj = [{ m: px0, b: bx }]; return o._cj;
@@ -1454,7 +1510,7 @@ function muestra(x, z, tipo) {
     cercaT = null; cercaG = null; cercaB = null; var cmN = null; cercaN = !!(naveBaja && naveY < 3 && !viajeFin && Math.hypot(px - naveX, pz - naveZ) < pad + 30);
     for (i = 0; i < colocadas.length; i++) {
       o = colocadas[i]; var dx = px - o.x, dz = pz - o.z, dd = Math.hypot(dx, dz) || 0.01;
-      if (o.item.base && o.item.mejora && !o.fin && dd < o.r + 2 && (!cmN || dd < cmN._dm)) { o._dm = dd; cmN = o; }
+      if ((o.item.base || o.item.pared) && o.vz && (o.niv || 0) < 4 && !o.fin && dd < o.r + 2 && (!cmN || dd < cmN._dm)) { o._dm = dd; cmN = o; }
       if (o.mant && !o.fin && dd < o.r + 10 && !(cercaB && cercaB._d < dd)) { o._d = dd; cercaB = o; }
       if (o.item.defensa) { if (esMuro(o) && !o.fin && dd < 9 * K && saltoY < 3) { if (o.item.defensa === 'porton' && dd < 5.5 * K) cercaG = o; choqueDefensa(o, dx, dz); } continue; }
       if (o.item.arma && !o.fin && dd < 6.5) cercaT = o;
@@ -1525,6 +1581,7 @@ function muestra(x, z, tipo) {
         var gx = Math.round(fx / 2) * 2, gz = Math.round(fz / 2) * 2, ok;
         if (ghost.item.defensa) { var ap1 = modoPie ? apuntar(5 * K, 2 * K) : { x: fx, z: fz }; ok = posDefensa(ap1.x, ap1.z); }
         else if (ghost.item.base) { var ap2 = modoPie ? apuntar(25, 4) : { x: fx, z: fz }; ok = posBase(ap2.x, ap2.z); }
+        else if (ghost.item.pared) { var apw = modoPie ? apuntar(12, 2) : { x: fx, z: fz }; ok = posPared(apw.x, apw.z); }
         else { if (modoPie) { var ap3 = apuntar(30, 6); gx = Math.round(ap3.x / 2) * 2; gz = Math.round(ap3.z / 2) * 2; } var sbj = BASE_SOPORTE ? baseBajo(gx, gz, 0) : null; ghost.g.position.set(gx, sbj ? sbj.top : 0, gz); ghost.g.rotation.y = rotG; ok = valida(gx, gz, ghost.r, null, rotG, ghost.hw, ghost.hd, sbj); }
         try { if (ghost.api.setGhost && ghost._okp !== ok) { ghost._okp = ok; ghost.api.setGhost(true, ok); } } catch (e) { }
         ui.bCol.style.opacity = ok ? 1 : 0.4;
