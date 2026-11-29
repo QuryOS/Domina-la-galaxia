@@ -516,6 +516,52 @@ function muestra(x, z, tipo) {
       toast('PRUEBA: ROCA Y PICO DEL VISOR JUNTO A TU NAVE', 4);
     });
   }
+  /* ---- EQUIPO EN LA MANO (etapa 2): armas y herramientas del visor, cargadas bajo demanda y reutilizadas (se crean una sola vez) ---- */
+  var EQ = { lista: ['ak', 'thompson', 'pico_pro', 'pico_metal', 'pico_piedra', 'hacha_pro', 'hacha_sierra', 'hacha_piedra'], i: -1, o: null, mano: null, arma: false, cache: {}, ok: false, carg: false };
+  var EQ_ARCH = ['juego/objetos/ak_3.js', 'juego/objetos/thompson_2.js', 'juego/objetos/hachas.js', 'juego/objetos/picos.js'];
+  var EQ_LARGO = { pico_piedra: 0.9, pico_metal: 0.9, pico_pro: 0.9, hacha_piedra: 0.75, hacha_sierra: 0.75, hacha_pro: 0.75 };   // metros reales (medidos con Box3)
+  var EQ_ESC_ARMA = 0.63;
+  function eqCargar(fin) {
+    if (EQ.ok) return fin(); if (EQ.carg) return; EQ.carg = true; toast('PREPARANDO EQUIPO…', 2.5);
+    E.Graficos.cargar(EQ_ARCH, function () { EQ.ok = true; EQ.carg = false; fin(); });
+  }
+  function eqQuitar() {
+    if (!EQ.o) return; var u = EQ.o.userData;
+    try { if (u.apretar) u.apretar(false); } catch (e) { }
+    if (EQ.mano && EQ.mano.parent) EQ.mano.parent.remove(EQ.mano); if (u.efectos && u.efectos.parent) u.efectos.parent.remove(u.efectos);
+    EQ.o = null; EQ.mano = null; EQ.arma = false;
+  }
+  function eqPoner(id) {
+    eqQuitar(); if (!id) return; var G = E.Graficos, o = EQ.cache[id], u;
+    if (!o) {
+      o = EQ.cache[id] = G.crear(id); u = o.userData; var m0 = u.herramienta || u.pico;
+      if (u.apretar) { m0.scale.setScalar(EQ_ESC_ARMA); if (u.efectos) u.efectos.scale.setScalar(EQ_ESC_ARMA); }
+      else { var bx = new THREE.Box3().setFromObject(m0), sz = bx.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1; m0.scale.setScalar((EQ_LARGO[id] || 0.9) / L); }
+    }
+    u = o.userData; var mano = u.herramienta || u.pico; if (!cam.parent) sc.add(cam);
+    cam.add(mano);
+    if (u.apretar) {   // arma: el cañón apunta hacia delante; casquillos, balas y cargador caen sobre el suelo del planeta (Y es "arriba")
+      mano.position.set(0.22, -0.23, -0.62); mano.rotation.set(0, PI / 2, 0);
+      if (u.efectos) { sc.add(u.efectos); u.efectos.position.set(0, 0, 0); }
+      u.verContador = false; u.velocidadBala = 30; u.alcanceBala = 60;
+    } else { mano.position.set(0.35, -0.4, -0.75); mano.rotation.set(-0.3, -0.5, 0); }
+    EQ.o = o; EQ.mano = mano; EQ.arma = !!u.apretar; EQ.id = id;
+  }
+  function eqElegir(n) {
+    EQ.i = n; var id = n < 0 ? '' : EQ.lista[n];
+    if (ui.bEq) ui.bEq.textContent = 'EQUIPO: ' + (id ? E.Graficos.nombre(id) : 'MANOS').toUpperCase();
+    if (!id) { eqQuitar(); actualizarUI(); return; }
+    eqCargar(function () { if (EQ.i !== n) return; try { eqPoner(id); } catch (e) { if (global.console) console.error(e); toast('NO SE PUDO PREPARAR ' + id, 2); } actualizarUI(); });
+  }
+  function eqActualizar(t, dt) {
+    if (!EQ.o) return; var u = EQ.o.userData, m = EQ.mano, ve = modoPie && !terceraP && !sentado;
+    m.visible = ve;
+    if (u.animar) u.animar(t, dt);
+    if (EQ.arma) { var e = u.efectos; u.suelo = (hT(px, pz) - (e ? e.position.y : 0)) / EQ_ESC_ARMA; }
+    else if (golpeT > 0) { var k = 1 - golpeT / 0.45, s = Math.sin(PI * Math.min(1, k)); m.rotation.set(-0.3 - 1.2 * s, -0.5, 0); m.position.set(0.35, -0.4 + 0.12 * s, -0.75 - 0.1 * s); }
+    else { m.rotation.set(-0.3, -0.5, 0); m.position.set(0.35, -0.4, -0.75); }
+    if (ve && manosPie) { manosPie.u.group.visible = false; if (manosPrem) manosPrem.u.group.visible = false; }   // con equipo en la mano no se dibujan los brazos del soldado
+  }
   function ambientar(tipo) {   // suelo, mar y paisaje lejano de cada planeta
     var pj = PAISAJE[tipo] || PAISAJE.rocoso, agua = pj[3] != null, R = agua ? RADIO_BASE + 260 : 30000, i, j;
     limpiarTerreno(); TER = null; try { if (E.Rocas) E.Rocas.detener(); } catch (er0) { }
@@ -928,6 +974,9 @@ function muestra(x, z, tipo) {
     function hold(t, f) { var b = el('div', 'jn-ico', izq, t); b.addEventListener('pointerdown', function (ev) { f(1); b.setPointerCapture && b.setPointerCapture(ev.pointerId); ev.preventDefault(); }); ['pointerup', 'pointercancel'].forEach(function (n) { b.addEventListener(n, function () { f(0); }); }); return b; }
     hold('⟲', function (v) { bR = v ? -1 : 0; }); hold('⟳', function (v) { bR = v ? 1 : 0; }); hold('＋', function (v) { bZ = v ? -1 : 0; }); hold('－', function (v) { bZ = v ? 1 : 0; });
     ui.barra = el('div', 'jn-pl-barra', L);
+    ui.bEq = el('button', 'jn-btn', ui.barra, 'EQUIPO: MANOS'); ui.bEq.onclick = function () { var n = EQ.i + 1; if (n >= EQ.lista.length) n = -1; eqElegir(n); };
+    ui.bRec = el('button', 'jn-btn', ui.barra, 'RECARGAR'); ui.bRec.onclick = function () { if (EQ.o && EQ.o.userData.recargar) EQ.o.userData.recargar(); };
+    ui.bModo = el('button', 'jn-btn', ui.barra, 'MODO DE TIRO'); ui.bModo.onclick = function () { if (EQ.o && EQ.o.userData.modo) { var tx = EQ.o.userData.modo(); if (tx) toast(String(tx).toUpperCase(), 1.4); } };
     ui.bCons = el('button', 'jn-btn', ui.barra, 'CONSTRUIR'); ui.bCons.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'c'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
     ui.bEdif = el('button', 'jn-btn', ui.barra, 'EDIFICACIONES'); ui.bEdif.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'e'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
     ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR BASE'); ui.bMej.onclick = function () { mejorarBase(cercaM); };
@@ -963,7 +1012,8 @@ function muestra(x, z, tipo) {
     ui.bVol = el('button', 'jn-btn jn-grande jn-pl-volar', L, 'VOLAR');
     ui.bVol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado) volar = true; try { ui.bVol.setPointerCapture(ev.pointerId); } catch (x) { } ev.preventDefault(); });
     ['pointerup', 'pointercancel'].forEach(function (n) { ui.bVol.addEventListener(n, function () { volar = false; }); });
-    ui.bGol = el('button', 'jn-btn jn-grande jn-pl-golpe', L, 'GOLPEAR'); ui.bGol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado && golpeT <= 0) { golpeT = 0.45; golpePend = true; } ev.preventDefault(); });
+    ui.bGol = el('button', 'jn-btn jn-grande jn-pl-golpe', L, 'GOLPEAR'); ui.bGol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado) { if (EQ.arma && EQ.o) EQ.o.userData.apretar(true); else if (golpeT <= 0) { golpeT = 0.45; golpePend = true; } } ev.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { ui.bGol.addEventListener(n, function () { if (EQ.arma && EQ.o) EQ.o.userData.apretar(false); }); });
     ui.bRec = el('button', 'jn-btn', ui.barra, 'RECARGAR'); ui.bRec.onclick = function () { if (sentado) sentado.api.recargar(); };
     ui.bFue = el('button', 'jn-btn jn-grande jn-fuego', L, 'DISPARAR'); ['pointerdown'].forEach(function (n) { ui.bFue.addEventListener(n, function (ev) { if (sentado) sentado.api.disparar(true); ev.preventDefault(); }); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { ui.bFue.addEventListener(n, function () { if (sentado) sentado.api.disparar(false); }); });
     ui.asc = el('div', 'jn-pl-asc', L); ui.asc.style.display = 'none';
@@ -1050,6 +1100,7 @@ function muestra(x, z, tipo) {
     vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, modoCons && !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.item.mejora) { var cm2 = COSTOS[cercaM.item.mejora]; ui.bMej.textContent = 'MEJORAR A ' + itemDe(cercaM.item.mejora).nombre.split('(')[0].replace('Base de ', '').toUpperCase().trim(); } vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
     vis(ui.bNave, !sen && !pon && !(!pie && modoBorrar)); vis(ui.bBor, modoCons || (!pie && !pon)); ui.bBor.textContent = modoBorrar ? 'LISTO' : 'DEMOLER'; vis(ui.bDes, !sen && !pon);
     vis(ui.bTer, pie && !sen); ui.bTer.textContent = terceraP ? '1.ª PERSONA' : '3.ª PERSONA';
+    vis(ui.bEq, pie && !sen && !pon); vis(ui.bRec, pie && !sen && !pon && EQ.arma); vis(ui.bModo, pie && !sen && !pon && EQ.arma);
     vis(ui.bPie, !sen && !pon && !modoBorrar); ui.bPie.textContent = pie ? 'VISTA BASE' : 'BAJAR A PIE'; vis(ui.bCor, pie && !sen && !pon); vis(ui.bSen, sen); ui.bUsar.style.display = (pie && !sen && !pon && (cercaT || cercaG || cercaB || cercaN)) ? 'flex' : 'none'; vis(ui.bSal, pie && !sen && !pon); vis(ui.bVol, pie && !sen && !pon); vis(ui.bGol, pie && !sen && !pon);
     (function () { var it = ghost ? ghost.item : itemSel, co = it && !it.defensa ? COSTOS[it.id] : null, ok = true, t = '', k, iv = invL();
       if (modoCons && it) { if (it.defensa) { var n0 = stockDe(it.id); ok = n0 > 0; t = it.nombre.toUpperCase() + ' · TE QUEDAN ' + n0; } else if (co) { for (k in co) { var h = jug.pruebas ? co[k] : (iv[k] || 0); if (h < co[k]) ok = false; t += (t ? '   ' : '') + k.toUpperCase() + ' ' + h + ' / ' + co[k]; } if (jug.pruebas) t = 'MODO PRUEBAS · SIN COSTO'; } }
@@ -1397,7 +1448,7 @@ function muestra(x, z, tipo) {
       cargarBase(); try { pruebaEtapa1(); } catch (ep) { if (global.console) console.error(ep); }
     },
     salir: function () {
-      quitarPrueba(); try { E.renderer.toneMappingExposure = 1.1; } catch (ex) { }
+      quitarPrueba(); eqQuitar(); EQ.i = -1; if (ui && ui.bEq) ui.bEq.textContent = 'EQUIPO: MANOS'; try { E.renderer.toneMappingExposure = 1.1; } catch (ex) { }
       var i; try { if (pl) guardarBase(); } catch (e0) { } mantO = null; ui.mant && ui.mant.classList.remove('on'); modoPie = false; sentado = null; for (i = 0; i < colocadas.length; i++) sc.remove(colocadas[i].g); colocadas = []; quitarGhost();
       if (nave) { sc.remove(nave); nave = null; } if (perro) { sc.remove(perro.group); perro = null; } try { if (E.Gusanos) E.Gusanos.detener(); } catch (eg2) { } pl = null;
     },
@@ -1443,7 +1494,7 @@ function muestra(x, z, tipo) {
       if (ghost) { rejilla.position.set(Math.round(ghost.g.position.x / 20) * 20, 0.5, Math.round(ghost.g.position.z / 20) * 20); }
       if (modoPie) actualizarPie(dt, t); else camara(); if (tToast > 0) { tToast -= dt; if (tToast <= 0) ui.toast.style.opacity = 0; }
       try { actualizarCielo(dt, t); } catch (ec) { if (global.console && !CIE.err) { CIE.err = 1; console.error(ec); } }
-      try { if (E.Graficos) E.Graficos.animar(t, dt); } catch (ea) { }
+      try { if (E.Graficos) E.Graficos.animar(t, dt); eqActualizar(t, dt); } catch (ea) { if (global.console && !EQ.err) { EQ.err = 1; console.error(ea); } }
       try { actualizarGraficos(dt); } catch (eg2) { if (global.console && !GFX.err) { GFX.err = 1; console.error(eg2); } }
       E.renderer.shadowMap.enabled = GFX.on; E.renderer.render(sc, cam); E.renderer.shadowMap.enabled = false;
     }

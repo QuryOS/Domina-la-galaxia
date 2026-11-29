@@ -70,6 +70,7 @@
   };
 
   G.lista = function () { return nombres.slice(); };
+  G.nombre = function (id) { return catalogo[id] ? catalogo[id].nombre : id; };
 
   G.crear = function (id) {
     var def = catalogo[id];
