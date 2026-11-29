@@ -266,7 +266,7 @@ function muestra(x, z, tipo) {
     for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (!esPieza(o.item) || !o.vz || o.fin || (o.niv || 0) >= maxNiv(o)) continue;
       if (Math.hypot(o.x - px, o.z - pz) > o.r + 9) continue;
       if (Math.abs((o.x - RAYM.ray.origin.x) * RAYM.ray.direction.z - (o.z - RAYM.ray.origin.z) * RAYM.ray.direction.x) / (Math.hypot(RAYM.ray.direction.x, RAYM.ray.direction.z) || 1) > o.r + 0.3 && Math.hypot(RAYM.ray.direction.x, RAYM.ray.direction.z) > 0.2) continue;
-      h = RAYM.intersectObject(o.g, true); if (h.length && h[0].distance < bd) { bd = h[0].distance; best = o; } }
+      h = RAYM.intersectObjects(cajasDe(o).map(function (c) { return c.m; }), false); if (h.length && h[0].distance < bd) { bd = h[0].distance; best = o; } }
     if (best !== aimO) { aimO = best; cercaM = best; actualizarUI(); }
   }
   function golpearRocas() {   // el golpe del jugador: desde los ojos hacia donde mira
@@ -511,7 +511,8 @@ function muestra(x, z, tipo) {
         if (!o.isMesh || o._sh) return; o._sh = 1;
         var m = Array.isArray(o.material) ? o.material[0] : o.material;
         if (!m || m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) return;
-        o.castShadow = o.receiveShadow = true;
+        o.receiveShadow = true; if (o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 0.35) return; }   // los detalles pequeños no proyectan sombra (ahorra mucho)
+        o.castShadow = true;
       });
     }
   }
@@ -534,7 +535,7 @@ function muestra(x, z, tipo) {
     a = v.dot(rr); b = v.dot(uu); v.addScaledVector(rr, Math.round(a / tex) * tex - a).addScaledVector(uu, Math.round(b / tex) * tex - b);
     if (GFX.on) { luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300); }
     r.shadowMap.autoUpdate = false;
-    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n % 4 === 0)) r.shadowMap.needsUpdate = true; }
+    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n % 6 === 0)) r.shadowMap.needsUpdate = true; }
     // nitidez automática: baja la resolución si los fps caen y la sube si sobran
     if (dt < 0.25) { GFX.at += dt; GFX.an++; if (GFX.at >= 1.5) {
       var fps = GFX.an / GFX.at, mx = Math.min(global.devicePixelRatio || 1, E.CALIDAD[q].dpr), cur = E.dprAuto || mx, n = cur; GFX.at = 0; GFX.an = 0; GFX.ini += 1.5;
@@ -1137,14 +1138,14 @@ function muestra(x, z, tipo) {
     ui.bModo = el('button', 'jn-btn', ui.barra, 'MODO DE TIRO'); ui.bModo.onclick = function () { if (EQ.o && EQ.o.userData.modo) { var tx = EQ.o.userData.modo(); if (tx) toast(String(tx).toUpperCase(), 1.4); } };
     ui.bTienda = el('button', 'jn-btn', ui.barra, 'TIENDA'); ui.bTienda.onclick = function () { quitarGhost(); modoBorrar = false; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
     ui.bCons = el('button', 'jn-btn', ui.barra, ''); ui.bEdif = el('button', 'jn-btn', ui.barra, ''); ui.bCons.style.display = ui.bEdif.style.display = 'none';
-    ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR'); ui.bMej.onclick = function () { mejorarBase(cercaM); };
+    ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR'); ui.bMej.onclick = function () { if (!cercaM) { toast('APUNTA CON LA MIRA (+) A UNA PIEZA PARA MEJORARLA', 2); return; } mejorarBase(cercaM); };
     ui.bCol = el('button', 'jn-btn jn-grande', ui.barra, 'COLOCAR'); ui.bCol.addEventListener('pointerdown', function (ev) { colocar(); ev.preventDefault(); });
     ui.bRot = el('button', 'jn-btn', ui.barra, 'ROTAR'); ui.bRot.addEventListener('pointerdown', function (ev) { var b0 = ghost && ghost.item.base; rotG += b0 === 't' ? PI / 3 : (b0 === 'c' || b0 === 'q') ? PI / 2 : PI / 4; rotI++; ev.preventDefault(); });
     ui.bCan = el('button', 'jn-btn', ui.barra, 'CANCELAR'); ui.bCan.onclick = function () { quitarGhost(); if (modoCons) { pintarCatalogo(); ui.panel.classList.add('on'); } actualizarUI(); };
     ui.bTer = el('button', 'jn-btn', ui.barra, '3.ª PERSONA'); ui.bTer.onclick = function () { terceraP = !terceraP; actualizarUI(); };
     ui.bSalC = el('button', 'jn-btn', ui.barra, 'SALIR DE CONSTRUIR'); ui.bSalC.onclick = salirCons;
     ui.recur = el('div', 'jn-pl-est', L, ''); ui.recur.style.top = 'calc(62px + env(safe-area-inset-top))'; ui.recur.style.fontSize = '14px';
-    ui.bBor = el('button', 'jn-btn', ui.barra, 'DEMOLER'); ui.bBor.onclick = function () { if (modoPie) { var ob = estructuraEn(E.ancho / 2, E.alto / 2); if (ob) borrarEn(E.ancho / 2, E.alto / 2); else toast('MIRA UNA ESTRUCTURA CERCA Y PULSA DEMOLER', 2); return; } quitarGhost(); modoBorrar = !modoBorrar; if (modoBorrar) toast('TOCA UNA ESTRUCTURA PARA DEMOLERLA', 2); actualizarUI(); };
+    ui.bBor = el('button', 'jn-btn', ui.barra, 'DEMOLER'); ui.bBor.onclick = function () { if (modoPie) { var ob = estructuraEn(E.ancho / 2, E.alto / 2); if (ob) borrarEn(E.ancho / 2, E.alto / 2); else toast('MIRA UNA PIEZA CERCA Y PULSA ' + (modoCons ? 'ELIMINAR' : 'DEMOLER'), 2); return; } quitarGhost(); modoBorrar = !modoBorrar; if (modoBorrar) toast('TOCA UNA ESTRUCTURA PARA DEMOLERLA', 2); actualizarUI(); };
     ui.bNave = el('button', 'jn-btn', ui.barra, 'LLAMAR NAVE'); ui.bNave.onclick = function () {
       if (viajeFin) { toast('TU NAVE AÚN VIAJA · LLEGA EN ' + tiempoViaje(), 2.2); return; }
       if (!naveBaja) { var l = buscarLibre(modoPie ? px : fx, modoPie ? pz : fz); if (!l) { toast('NO HAY SITIO LIBRE CERCA'); return; } naveTx = l[0]; naveTz = l[1]; naveBaja = true; ui.bNave.textContent = 'ENVIAR NAVE ARRIBA'; toast('LA NAVE BUSCA UN SITIO LIBRE…', 1.8); }
@@ -1346,15 +1347,15 @@ function muestra(x, z, tipo) {
     function vis(b, v) { b.style.display = v ? '' : 'none'; }
     ui.tit.textContent = pl ? pl.nombre.toUpperCase() + ' · BASE ' + nEst() + '/' + MAX_EST + (colocadas.length > nEst() ? ' · DEFENSAS ' + (colocadas.length - nEst()) : '') : '';
     vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.vz) ui.bMej.textContent = 'MEJORAR A ' + (cercaM.item.techo ? NOM_TEC : NOM_NIV)[(cercaM.niv || 0) + 1].toUpperCase(); vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
-    vis(ui.bNave, !sen && !pon && !(!pie && modoBorrar)); vis(ui.bBor, modoCons || (!pie && !pon)); ui.bBor.textContent = modoBorrar ? 'LISTO' : 'DEMOLER'; vis(ui.bDes, !sen && !pon);
+    vis(ui.bNave, !sen && !pon && !(!pie && modoBorrar)); vis(ui.bBor, modoCons || (!pie && !pon)); ui.bBor.textContent = modoBorrar ? 'LISTO' : pie ? 'ELIMINAR' : 'DEMOLER'; vis(ui.bDes, !sen && !pon);
     vis(ui.bTer, pie && !sen); ui.bTer.textContent = terceraP ? '1.ª PERSONA' : '3.ª PERSONA';
     vis(ui.bEq, pie && !sen && !pon); vis(ui.bRecA, pie && !sen && !pon && EQ.arma); vis(ui.bModo, pie && !sen && !pon && EQ.arma);
     vis(ui.bPie, !sen && !pon && !modoBorrar); ui.bPie.textContent = pie ? 'VISTA BASE' : 'BAJAR A PIE'; vis(ui.bCor, pie && !sen && !pon); vis(ui.bSen, sen); ui.bUsar.style.display = (pie && !sen && !pon && (cercaT || cercaG || cercaB || cercaN)) ? 'flex' : 'none'; vis(ui.bSal, pie && !sen && !pon); vis(ui.bVol, pie && !sen && !pon); vis(ui.bGol, pie && !sen);
     vis(ui.bCons, false); vis(ui.bEdif, false); vis(ui.bTienda, !sen && !pon && !modoBorrar && !(pie && modoCons)); vis(ui.bAg, pie && !sen && !pon);
     if (pie && !sen) {   // a pie: solo la barra de objetos; construyendo: X, GOLPEAR, ROTAR y MEJORAR
       vis(ui.bEq, false); vis(ui.bCons, false); vis(ui.bEdif, false);
-      if (modoCons || pon) { [ui.bTienda, ui.bAg, ui.bPerro, ui.bMoch, ui.bRecu, ui.bNave, ui.bDes, ui.bPie, ui.bTer, ui.bCor, ui.bSal, ui.bVol, ui.bRecA, ui.bModo, ui.bBor, ui.bCol, ui.bCan].forEach(function (b) { vis(b, false); }); ui.bUsar.style.display = 'none';
-        vis(ui.bRot, !!ghost); vis(ui.bSalC, true); vis(ui.bGol, true); vis(ui.bMej, !!cercaM); }
+      if (modoCons || pon) { [ui.bTienda, ui.bAg, ui.bPerro, ui.bMoch, ui.bRecu, ui.bNave, ui.bDes, ui.bPie, ui.bTer, ui.bCor, ui.bSal, ui.bVol, ui.bRecA, ui.bModo, ui.bCol, ui.bCan].forEach(function (b) { vis(b, false); }); ui.bUsar.style.display = 'none';
+        vis(ui.bRot, !!ghost); vis(ui.bSalC, true); vis(ui.bGol, true); vis(ui.bMej, true); vis(ui.bBor, true); if (!cercaM) ui.bMej.textContent = 'MEJORAR'; }
     }
     (function () { var it = ghost ? ghost.item : itemSel, co = it && !it.defensa ? COSTOS[it.id] : null, ok = true, t = '', k, iv = invL();
       if (modoCons && it) { if (it.defensa) { var n0 = stockDe(it.id); ok = n0 > 0; t = it.nombre.toUpperCase() + ' · TE QUEDAN ' + n0; } else if (co) { for (k in co) { var h = jug.pruebas ? co[k] : (iv[k] || 0); if (h < co[k]) ok = false; t += (t ? '   ' : '') + k.toUpperCase() + ' ' + h + ' / ' + co[k]; } if (jug.pruebas) t = 'MODO PRUEBAS · SIN COSTO'; } }
