@@ -334,3 +334,6 @@
 .jn-moch-c.vac{opacity:.45}.jn-moch-c.us{border-color:#9dffb0;cursor:pointer}
 .jn-moch-c .im{height:42px;display:flex;align-items:center;justify-content:center}
 .jn-moch-c b{position:absolute;right:4px;top:2px;font-size:11px}.jn-moch-c small{font-size:8.5px;opacity:.8;line-height:1.1;padding:0 2px}
+
+.jn-rec-l{display:grid;grid-template-columns:1fr 1fr;gap:4px;color:#fff;font:600 11px system-ui,sans-serif}.jn-rec-f{opacity:.6}.jn-rec-f.ok{opacity:1;color:#9dffb0}
+.jn-rec-b{height:10px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden}.jn-rec-b i{display:block;height:100%;background:#9dffb0;transition:width .2s}.jn-rec-t{color:#fff;opacity:.8;font:11px system-ui,sans-serif}

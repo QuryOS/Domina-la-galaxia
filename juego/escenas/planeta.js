@@ -531,20 +531,23 @@ function muestra(x, z, tipo) {
     if (EQ.mano && EQ.mano.parent) EQ.mano.parent.remove(EQ.mano); if (u.efectos && u.efectos.parent) u.efectos.parent.remove(u.efectos);
     EQ.o = null; EQ.mano = null; EQ.arma = false;
   }
+  var EQ_V1 = null, EQ_V2 = null, EQ_POSE = { x: -0.5, y: PI / 2, px: 0.3, py: -0.36, pz: -0.72 };   // herramienta: mango arriba y hacia delante, la cabeza apunta adonde golpeas
+  var EQ_AG = { arma: { d: [0.0, -0.06, 0.0], i: [0.5, -0.05, 0.0] }, herr: { d: [0, 0.1, 0], i: [0, 0.36, 0] } };   // dónde agarra cada mano (en metros, en el sistema del objeto)
+  function eqObj(id) {   // crea el objeto una sola vez (es lo lento: texturas por código) y lo deja a su tamaño real
+    var o = EQ.cache[id]; if (o) return o;
+    o = EQ.cache[id] = E.Graficos.crear(id); var u = o.userData, m0 = u.herramienta || u.pico;
+    if (u.apretar) { m0.scale.setScalar(EQ_ESC_ARMA); if (u.efectos) u.efectos.scale.setScalar(EQ_ESC_ARMA); }
+    else { var bx = new THREE.Box3().setFromObject(m0), sz = bx.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1; m0.scale.setScalar((EQ_LARGO[id] || 0.9) / L); }
+    return o;
+  }
   function eqPoner(id) {
-    eqQuitar(); if (!id) return; var G = E.Graficos, o = EQ.cache[id], u;
-    if (!o) {
-      o = EQ.cache[id] = G.crear(id); u = o.userData; var m0 = u.herramienta || u.pico;
-      if (u.apretar) { m0.scale.setScalar(EQ_ESC_ARMA); if (u.efectos) u.efectos.scale.setScalar(EQ_ESC_ARMA); }
-      else { var bx = new THREE.Box3().setFromObject(m0), sz = bx.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1; m0.scale.setScalar((EQ_LARGO[id] || 0.9) / L); }
-    }
-    u = o.userData; var mano = u.herramienta || u.pico; if (!cam.parent) sc.add(cam);
+    eqQuitar(); if (!id) return; var o = eqObj(id), u = o.userData, mano = u.herramienta || u.pico; if (!cam.parent) sc.add(cam);
     cam.add(mano);
     if (u.apretar) {   // arma: el cañón apunta hacia delante; casquillos, balas y cargador caen sobre el suelo del planeta (Y es "arriba")
       mano.position.set(0.22, -0.23, -0.62); mano.rotation.set(0, PI / 2, 0);
       if (u.efectos) { sc.add(u.efectos); u.efectos.position.set(0, 0, 0); }
       u.verContador = false; u.velocidadBala = 30; u.alcanceBala = 60;
-    } else { mano.position.set(0.35, -0.4, -0.75); mano.rotation.set(-0.3, -0.5, 0); }
+    } else { mano.position.set(EQ_POSE.px, EQ_POSE.py, EQ_POSE.pz); mano.rotation.set(EQ_POSE.x, EQ_POSE.y, 0); }
     EQ.o = o; EQ.mano = mano; EQ.arma = !!u.apretar; EQ.id = id;
   }
   function eqElegir(n) {
@@ -553,14 +556,45 @@ function muestra(x, z, tipo) {
     if (!id) { eqQuitar(); actualizarUI(); return; }
     eqCargar(function () { if (EQ.i !== n) return; try { eqPoner(id); } catch (e) { if (global.console) console.error(e); toast('NO SE PUDO PREPARAR ' + id, 2); } actualizarUI(); });
   }
+  function eqManos(m, arma) {   // las dos manos del soldado (sus brazos con IK) agarran el arma o el mango
+    var g = manosPie.u.group, pa = manosPie.pa, ag = arma ? EQ_AG.arma : EQ_AG.herr, sc0 = m.scale.x || 1;
+    EQ_V1 = EQ_V1 || new THREE.Vector3(); EQ_V2 = EQ_V2 || new THREE.Vector3();
+    g.visible = true; g.position.set(px, pyF + saltoY, pz); g.rotation.set(0, pyaw + PI, 0);
+    if (manosPie.tercera) { manosPie.tercera = false; pa.head.visible = false; manosPie.body.rotation.set(0, 0, 0); manosPie.body.position.y = manosPie.by0; }
+    g.updateMatrixWorld(true); cam.updateMatrixWorld(true); m.updateMatrixWorld(true);
+    EQ_V1.set(ag.d[0], ag.d[1] / (arma ? 1 : sc0), ag.d[2]); m.localToWorld(EQ_V1);
+    EQ_V2.set(ag.i[0], ag.i[1] / (arma ? 1 : sc0), ag.i[2]); m.localToWorld(EQ_V2);
+    ik(pa.armR, pa.forearmR, EQ_V1, 1); ik(pa.armL, pa.forearmL, EQ_V2, -1); g.updateMatrixWorld(true);
+  }
   function eqActualizar(t, dt) {
-    if (!EQ.o) return; var u = EQ.o.userData, m = EQ.mano, ve = modoPie && !terceraP && !sentado;
+    if (!EQ.o) return; var u = EQ.o.userData, m = EQ.mano, ve = modoPie && !terceraP && !sentado && !nadando;
     m.visible = ve;
     if (u.animar) u.animar(t, dt);
     if (EQ.arma) { var e = u.efectos; u.suelo = (hT(px, pz) - (e ? e.position.y : 0)) / EQ_ESC_ARMA; }
-    else if (golpeT > 0) { var k = 1 - golpeT / 0.45, s = Math.sin(PI * Math.min(1, k)); m.rotation.set(-0.3 - 1.2 * s, -0.5, 0); m.position.set(0.35, -0.4 + 0.12 * s, -0.75 - 0.1 * s); }
-    else { m.rotation.set(-0.3, -0.5, 0); m.position.set(0.35, -0.4, -0.75); }
-    if (ve && manosPie) { manosPie.u.group.visible = false; if (manosPrem) manosPrem.u.group.visible = false; }   // con equipo en la mano no se dibujan los brazos del soldado
+    else if (golpeT > 0) { var k = 1 - golpeT / 0.45, s = Math.sin(PI * Math.min(1, k)); m.rotation.set(EQ_POSE.x - 1.35 * s, EQ_POSE.y, 0); m.position.set(EQ_POSE.px, EQ_POSE.py + 0.1 * s, EQ_POSE.pz - 0.12 * s); }
+    else { m.rotation.set(EQ_POSE.x, EQ_POSE.y, 0); m.position.set(EQ_POSE.px, EQ_POSE.py, EQ_POSE.pz); }
+    if (ve && manosPie) { if (manosPrem) manosPrem.u.group.visible = false; try { eqManos(m, EQ.arma); } catch (ei) { manosPie.u.group.visible = false; } }
+  }
+  /* ---- Preparar recursos: crea todo el equipo por adelantado (lo lento son las texturas por código, no la descarga) ---- */
+  var REC = { hecho: 0, total: 0, corre: false };
+  function recPanel() {
+    var M = ui.rec; if (!M) return; M.innerHTML = ''; var W = el('div', 'jn-moch-w', M), cab = el('div', 'jn-moch-cab', W); el('b', '', cab, 'RECURSOS DEL JUEGO'); var x = el('button', 'jn-mapa-x', cab, '✕'); x.onclick = function () { M.classList.remove('on'); };
+    var ls = EQ.lista, i, ok = 0, g = el('div', 'jn-rec-l', W);
+    for (i = 0; i < ls.length; i++) { var l = el('div', 'jn-rec-f' + (EQ.cache[ls[i]] ? ' ok' : ''), g, (EQ.cache[ls[i]] ? '✔ ' : '… ') + E.Graficos.nombre(ls[i])); if (EQ.cache[ls[i]]) ok++; }
+    var bar = el('div', 'jn-rec-b', W), fi = el('i', '', bar); fi.style.width = (REC.corre ? 100 * REC.hecho / Math.max(1, REC.total) : 100 * ok / ls.length) + '%';
+    el('small', 'jn-rec-t', W, ok === ls.length ? 'Todo listo: crear y equipar es inmediato.' : (REC.corre ? 'Preparando… ' + REC.hecho + '/' + REC.total : 'Los archivos pesan poco; lo lento es generar las texturas. Prepáralo ahora y ya no se demora.'));
+    var b = el('button', 'jn-btn', W, ok === ls.length ? 'LISTO' : (REC.corre ? 'PREPARANDO…' : 'DESCARGAR Y PREPARAR TODO')); b.disabled = REC.corre || ok === ls.length;
+    b.onclick = function () { recCorrer(); };
+  }
+  function recCorrer() {
+    if (REC.corre) return; REC.corre = true; REC.hecho = 0; REC.total = EQ.lista.length; recPanel();
+    eqCargar(function () {
+      var i = 0; (function sig() {
+        if (i >= EQ.lista.length) { REC.corre = false; toast('RECURSOS LISTOS', 2); recPanel(); return; }
+        try { eqObj(EQ.lista[i]); } catch (e) { if (global.console) console.error(e); }
+        i++; REC.hecho = i; recPanel(); setTimeout(sig, 60);
+      })();
+    });
   }
   function ambientar(tipo) {   // suelo, mar y paisaje lejano de cada planeta
     var pj = PAISAJE[tipo] || PAISAJE.rocoso, agua = pj[3] != null, R = agua ? RADIO_BASE + 260 : 30000, i, j;
@@ -997,6 +1031,7 @@ function muestra(x, z, tipo) {
       if (modoPie && !(naveBaja && naveY < 3 && Math.hypot(px - naveX, pz - naveZ) < pad + 30)) { toast('LLAMA A LA NAVE Y ACÉRCATE PARA SUBIR', 2); return; } despegar();
     };
     ui.bPie = el('button', 'jn-btn', ui.barra, 'BAJAR A PIE'); ui.bPie.onclick = function () { if (modoPie) salirPie(); else entrarPie(); };
+    ui.bRecu = el('button', 'jn-btn', ui.barra, 'RECURSOS'); ui.bRecu.onclick = function () { recPanel(); ui.rec.classList.add('on'); };
     ui.bMoch = el('button', 'jn-btn', ui.barra, 'MOCHILA'); ui.bMoch.onclick = function () { pintarMoch(); ui.moch.classList.add('on'); };
     ui.bPerro = el('button', 'jn-btn', ui.barra, 'PERRO'); ui.bPerro.onclick = function () { if (ui.perro.classList.contains('on')) ui.perro.classList.remove('on'); else { pintarPerro(); ui.perro.classList.add('on'); } };
     ui.bCor = el('button', 'jn-btn', ui.barra, 'CORRER'); ui.bCor.onclick = function () { correr = !correr; ui.bCor.classList.toggle('on', correr); };
@@ -1023,7 +1058,7 @@ function muestra(x, z, tipo) {
     ui.sb = el('div', 'jn-pl-sb', L); ui.sk = el('div', 'jn-pl-sk', L); ui.mira = el('div', 'jn-pl-mira', L, '+'); ui.izq = izq;
     ui.panel = el('div', 'jn-pmenu jn-pl-panel', L, ''); var cab = el('div', 'jn-pl-cab', ui.panel); el('b', '', cab, 'ESTRUCTURAS'); var x = el('button', 'jn-mapa-x', ui.panel, '✕'); x.onclick = function () { ui.panel.classList.remove('on'); };
     ui.lstCat = el('div', 'jn-fl-lista', ui.panel);
-    ui.moch = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.mant = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, ''); ui.perro = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, '');
+    ui.moch = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.rec = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.mant = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, ''); ui.perro = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, '');
     [['p_cons', ui.bCons], ['p_col', ui.bCol], ['p_rot', ui.bRot], ['p_can', ui.bCan], ['p_demoler', ui.bBor], ['p_nave', ui.bNave], ['p_despegar', ui.bDes], ['p_pie', ui.bPie], ['p_correr', ui.bCor], ['p_usar', ui.bUsar], ['p_saltar', ui.bSal], ['p_golpe', ui.bGol], ['p_volar', ui.bVol], ['p_disparar', ui.bFue], ['p_torreta', ui.tor], ['p_zoom', ui.izq], ['p_recargar', ui.bRec], ['p_sen', ui.bSen], ['p_edif', ui.bEdif], ['p_bucear', ui.bBuc], ['p_perro', ui.bPerro], ['p_moch', ui.bMoch], ['p_mej', ui.bMej], ['p_salc', ui.bSalC], ['p_ter', ui.bTer]].forEach(function (q) { if (q[1]) q[1].setAttribute('data-ctl', q[0]); });
     E.aplicarLayout(L);
   }
