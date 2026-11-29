@@ -529,10 +529,10 @@ function muestra(x, z, tipo) {
     if (!EQ.o) return; var u = EQ.o.userData;
     try { if (u.apretar) u.apretar(false); } catch (e) { }
     if (EQ.mano && EQ.mano.parent) EQ.mano.parent.remove(EQ.mano); if (u.efectos && u.efectos.parent) u.efectos.parent.remove(u.efectos);
-    EQ.o = null; EQ.mano = null; EQ.arma = false;
+    EQ.o = null; EQ.mano = null; EQ.arma = false; try { if (manosPie && manosPie.soloBr) eqSoloBrazos(false); } catch (e) { }
   }
   var EQ_V1 = null, EQ_V2 = null, EQ_POSE = { x: 0.12, y: PI / 2, px: 0.26, py: -0.62, pz: -0.58 };   // herramienta: mango arriba y hacia delante, la cabeza apunta adonde golpeas
-  var EQ_AG = { arma: { d: [0.0, -0.02, 0.0], i: [0.36, 0.03, 0.0] }, herr: { d: [0, 0.06, 0], i: [0, 0.3, 0] } }, EQ_ADEL = 0.4;   // EQ_ADEL: cuánto se adelanta el cuerpo para que los brazos (55 cm) lleguen   // dónde agarra cada mano (en metros, en el sistema del objeto)
+  var EQ_AG = { arma: { d: [0.0, -0.02, 0.0], i: [0.36, 0.03, 0.0] }, herr: { d: [0, 0.06, 0], i: [0, 0.3, 0] } }, EQ_ADEL = 0.3;   // EQ_ADEL: cuánto se adelanta el cuerpo para que los brazos (55 cm) lleguen   // dónde agarra cada mano (en metros, en el sistema del objeto)
   function eqObj(id) {   // crea el objeto una sola vez (es lo lento: texturas por código) y lo deja a su tamaño real
     var o = EQ.cache[id]; if (o) return o;
     o = EQ.cache[id] = E.Graficos.crear(id); var u = o.userData, m0 = u.herramienta || u.pico;
@@ -565,9 +565,24 @@ function muestra(x, z, tipo) {
     EQ_V1.set(ag.d[0], ag.d[1] / (arma ? 1 : sc0), ag.d[2]); m.localToWorld(EQ_V1);
     EQ_V2.set(ag.i[0], ag.i[1] / (arma ? 1 : sc0), ag.i[2]); m.localToWorld(EQ_V2);
     ik(pa.armR, pa.forearmR, EQ_V1, 1); ik(pa.armL, pa.forearmL, EQ_V2, -1); g.updateMatrixWorld(true);
+    eqSoloBrazos(true);
+  }
+  function eqSoloBrazos(si) {   // en 1.ª persona con equipo se dibujan solo los brazos (el torso adelantado taparía la cámara)
+    var mp = manosPie; if (!mp) return;
+    if (!mp.otras) { mp.otras = []; mp.u.group.traverse(function (o) { if (!o.isMesh) return; var p = o, br = false; while (p) { if (p === mp.pa.armL || p === mp.pa.armR) { br = true; break; } p = p.parent; } if (!br) mp.otras.push(o); }); }
+    if (mp.soloBr === si) return; mp.soloBr = si; mp.otras.forEach(function (o) { o.visible = !si; });
+  }
+  var EQ_M3 = null;
+  function eqTercera(m) {   // en 3.ª persona el objeto va en la mano derecha del soldado (extremo del antebrazo)
+    var f = manosPie.pa.forearmR; if (m.parent !== f) f.add(m);
+    if (!EQ_M3) EQ_M3 = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));   // X (boca/cabeza) hacia delante, Y (arriba) hacia arriba
+    m.position.set(0, -LA, 0); m.quaternion.copy(EQ_M3); m.visible = true;
   }
   function eqActualizar(t, dt) {
-    if (!EQ.o) return; var u = EQ.o.userData, m = EQ.mano, ve = modoPie && !terceraP && !sentado && !nadando;
+    if (!EQ.o) return; var u = EQ.o.userData, m = EQ.mano, ve = modoPie && !terceraP && !sentado && !nadando, v3 = modoPie && terceraP && !sentado && !nadando && manosPie && !manosPrem;
+    if (!ve && manosPie && manosPie.soloBr) eqSoloBrazos(false);
+    if (v3) { if (u.animar) u.animar(t, dt); if (EQ.arma) { var e3 = u.efectos; u.suelo = (hT(px, pz) - (e3 ? e3.position.y : 0)) / EQ_ESC_ARMA; } eqTercera(m); return; }
+    if (m.parent !== cam) { cam.add(m); }
     m.visible = ve;
     if (u.animar) u.animar(t, dt);
     if (EQ.arma) { var e = u.efectos; u.suelo = (hT(px, pz) - (e ? e.position.y : 0)) / EQ_ESC_ARMA; }

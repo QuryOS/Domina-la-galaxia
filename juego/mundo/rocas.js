@@ -992,6 +992,7 @@
         dx = o.position.x - origen.x; dz = o.position.z - origen.z; dd = Math.hypot(dx, dz); if (dd > RADIO_COL + 4.2) continue;
         dot = (dx * dir.x + dz * dir.z) / (dd * Math.hypot(dir.x, dir.z) || 1); if (dot < 0.35) continue;
         o.updateMatrixWorld(true); h = o.userData.tocar(rc);
+        if (!h && dot < 0.9) continue;   // sin rayo que toque la roca, solo vale si la miras casi de frente
         if (!h) { var nm = new T.Vector3(origen.x - o.position.x, 0.2, origen.z - o.position.z).normalize(); h = { d: dd, p: new T.Vector3(o.position.x, o.position.y, o.position.z).addScaledVector(nm, ESC * 0.62).setY(origen.y - 0.4), n: nm }; }
         if (h.d < bd) { bd = h.d; best = { o: o, h: h }; } }
       if (!best) return false;
