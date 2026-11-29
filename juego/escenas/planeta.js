@@ -1224,7 +1224,7 @@ function muestra(x, z, tipo) {
       for (j = 0; j < (curva ? 1 : b.ed.length); j++) {
         if (!u.ponerSobre(PRX, j)) continue; var X = v.position.x, Z = v.position.z, Y = v.position.y - 0.575, R = v.rotation.y;
         for (k = 0; k < 3; k++) { h = null; for (p = 0; p < colocadas.length; p++) { var w = colocadas[p]; if (w.item.pared === G.item.pared && Math.hypot(w.x - X, w.z - Z) < 0.3 && Math.abs(w.g.position.y - Y) < 0.2) { h = w; break; } } if (!h) break; Y += 3; }
-        if (k >= 3) continue; d = Math.hypot(X - cx, Z - cz) + k * 0.01; if (d < 10 && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } } }
+        if (k >= 3) continue; d = dMira(X, Y + 1.5, Z, cx, cz) + k * 0.01; if (d < limMira() && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } } }
     v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
     if (best) { G.g.position.set(best.x, best.y, best.z); G.g.rotation.y = best.r; G.okDef = true; } else { G.g.position.set(cx, 0, cz); G.g.rotation.y = 0; G.okDef = false; }
     return G.okDef;
@@ -1236,6 +1236,17 @@ function muestra(x, z, tipo) {
       if (b !== o && b.item.pared === o.item.pared && Math.hypot(b.x - o.x, b.z - o.z) < 0.3 && Math.abs(b.g.position.y + 3 - y) < 0.2) return true; }
     return false;
   }
+  var RO = null, RD = null;
+  function rayoMira() {   // el rayo de la mira (+): sale de tus ojos hacia donde miras
+    RO = RO || new THREE.Vector3(); RD = RD || new THREE.Vector3(); var cp = Math.cos(ppit);
+    RO.set(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + agY, pz); RD.set(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp);
+  }
+  function dMira(X, Y, Z, cx, cz) {   // qué tan lejos pasa el punto del rayo de la mira (a pie); en vista base, distancia al punto del suelo
+    if (!modoPie || !RO) return Math.hypot(X - cx, Z - cz);
+    var vx = X - RO.x, vy = Y - RO.y, vz = Z - RO.z, t = vx * RD.x + vy * RD.y + vz * RD.z; if (t < 0.3 || t > 30) return 1e9;
+    return Math.hypot(vx - RD.x * t, vy - RD.y * t, vz - RD.z * t);
+  }
+  function limMira() { return modoPie ? 3.5 : 10; }
   function formaDe(b) { return b.item.base || b.item.piso || b.item.techo || null; }
   function topDe(b) { return b.g.position.y + (b.item.base ? 0.5 : 0.2); }
   function muroTop(sp, T0) {   // hasta dónde llegan las paredes apiladas sobre ese soporte (null si no tiene paredes)
@@ -1250,12 +1261,12 @@ function muestra(x, z, tipo) {
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       if (!u.ponerSobre(PRX, n)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
       occ = false; for (k = 0; k < colocadas.length; k++) if (colocadas[k].item.piso && Math.hypot(colocadas[k].x - X, colocadas[k].z - Z) < 0.5 && Math.abs(colocadas[k].g.position.y - Y) < 0.2) { occ = true; break; }
-      if (occ) continue; d = Math.hypot(X - cx, Z - cz); if (d < 10 && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } }
+      if (occ) continue; d = dMira(X, Y + 0.1, Z, cx, cz); if (d < limMira() && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } }
     if (G.ed && G.ed.length) { e0 = G.ed[rotI % G.ed.length];
       for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!b.item.piso || b.fin || !b.ed) continue; ar = aristasDe(b);
         for (j = 0; j < ar.length; j++) { e = ar[j]; th = e.ang + Math.PI - e0.ang; p = rotPt(th, e0.x, e0.z); nx = e.x - p[0]; nz = e.z - p[1]; Y = b.g.position.y; occ = false;
           for (k = 0; k < colocadas.length; k++) if (colocadas[k].item.piso && Math.abs(colocadas[k].g.position.y - Y) < 0.2 && Math.hypot(colocadas[k].x - nx, colocadas[k].z - nz) < 0.8 * (colocadas[k].inr + G.inr)) { occ = true; break; }
-          if (occ) continue; d = Math.hypot(nx - cx, nz - cz) + 0.6; if (d < 10 && d < bd) { bd = d; best = { x: nx, y: Y, z: nz, r: th }; } } } }
+          if (occ) continue; d = dMira(nx, Y + 0.1, nz, cx, cz) + 0.6; if (d < limMira() && d < bd) { bd = d; best = { x: nx, y: Y, z: nz, r: th }; } } } }
     v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
     if (best) { G.g.position.set(best.x, best.y, best.z); G.g.rotation.y = best.r; G.okDef = true; } else { G.g.position.set(cx, 0, cz); G.g.rotation.y = 0; G.okDef = false; }
     return G.okDef;
@@ -1268,7 +1279,7 @@ function muestra(x, z, tipo) {
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       if (!u.ponerSobre(PRX, lado, n)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
       occ = false; for (k = 0; k < colocadas.length; k++) { var c = colocadas[k]; if ((c.item.techo || c.item.piso) && Math.hypot(c.x - X, c.z - Z) < 0.5 && Math.abs(c.g.position.y - (c.item.techo ? Y : Y + 0.2)) < 0.5) { occ = true; break; } }
-      if (occ) continue; d = Math.hypot(X - cx, Z - cz); if (d < 10 && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } }
+      if (occ) continue; d = dMira(X, Y + 0.8, Z, cx, cz); if (d < limMira() && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } }
     v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
     if (best) { G.g.position.set(best.x, best.y, best.z); G.g.rotation.y = best.r; G.okDef = true; } else { G.g.position.set(cx, 0, cz); G.g.rotation.y = 0; G.okDef = false; }
     return G.okDef;
@@ -1499,7 +1510,7 @@ function muestra(x, z, tipo) {
   function punteroPie(tipo, e) {
     var W = E.ancho;
     if (tipo === 'abajo') {
-      if (e.clientX < W * 0.45 && !stk && !sentado) { stk = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ax: 0, ay: 0 }; ui.sb.style.cssText = 'display:block;left:' + (e.clientX - 55) + 'px;top:' + (e.clientY - 55) + 'px'; ui.sk.style.cssText = 'display:block;left:' + (e.clientX - 24) + 'px;top:' + (e.clientY - 24) + 'px'; }
+      if (e.clientX < W * 0.5 && !stk && !sentado) { stk = { id: e.pointerId, x0: e.clientX, y0: e.clientY, ax: 0, ay: 0 }; ui.sb.style.cssText = 'display:block;left:' + (e.clientX - 55) + 'px;top:' + (e.clientY - 55) + 'px'; ui.sk.style.cssText = 'display:block;left:' + (e.clientX - 24) + 'px;top:' + (e.clientY - 24) + 'px'; }
       else if (lookId === null && !sentado) lookId = { id: e.pointerId, x: e.clientX, y: e.clientY };
     } else if (tipo === 'mueve') {
       if (stk && stk.id === e.pointerId) { var dx = e.clientX - stk.x0, dy = e.clientY - stk.y0, m = Math.hypot(dx, dy), k = m > 55 ? 55 / m : 1; stk.ax = dx * k / 55; stk.ay = dy * k / 55; ui.sk.style.left = (stk.x0 + dx * k - 24) + 'px'; ui.sk.style.top = (stk.y0 + dy * k - 24) + 'px'; }
@@ -1745,6 +1756,7 @@ function muestra(x, z, tipo) {
       if (TER) { var cxT = modoPie ? px : fx, czT = modoPie ? pz : fz; actualizarTerreno(cxT, czT); actualizarAgua(dt, cxT, czT); if (E.Rocas) { E.Rocas.actualizar(dt, t, cxT, czT); avisoRocas(dt); } }
       yaw += bR * dt * 1.2; dist = clamp(dist * (1 + bZ * dt * 1.4), 25, TER ? 900 : 4000);
       if (ghost) {
+        if (modoPie) rayoMira();
         var gx = Math.round(fx / 2) * 2, gz = Math.round(fz / 2) * 2, ok;
         if (ghost.item.defensa) { var ap1 = modoPie ? apuntar(5 * K, 2 * K) : { x: fx, z: fz }; ok = posDefensa(ap1.x, ap1.z); }
         else if (ghost.item.base) { var ap2 = modoPie ? apuntar(25, 4) : { x: fx, z: fz }; ok = posBase(ap2.x, ap2.z); }

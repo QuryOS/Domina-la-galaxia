@@ -341,3 +341,7 @@
 .jn-hot-s em{position:absolute;left:0;right:0;bottom:1px;text-align:center;font:600 7px system-ui,sans-serif;font-style:normal;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:0 1px}
 .jn-hot-s{padding-bottom:6px;box-sizing:border-box}
 .jn-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}.jn-tabs .jn-btn{flex:1 1 40%;font-size:11px;padding:6px 4px}.jn-tabs .jn-btn.on{background:rgba(255,255,255,.3);border-color:#fff}
+
+/* a pie: solo los botones y casillas reciben toques; el resto de la pantalla gira la cámara (derecha) o mueve (izquierda) */
+.jn-pl-barra,.jn-hot,.jn-pl-izq,.jn-pl-mira,.jn-pl-tit,.jn-pl-est,.jn-toast,.jn-aire,.jn-pl-sb,.jn-pl-sk{pointer-events:none!important}
+.jn-pl-barra .jn-btn,.jn-hot-s,.jn-pl-izq .jn-ico{pointer-events:auto!important}
