@@ -47,6 +47,7 @@
 
   var sc, cam, suelo, anillo, rejilla, luzSol, luzHemi, luzLuna, ui = null, construido = false, ray = null, v2p = null, pyF = 0, fallV = 0, rc = null, cm = { x: 1e9, z: 1e9, list: [] }, ascKey = '', pendAsc = null, viajeFin = 0, naveBaja = false, naveY = HOVER, avisoT = 0, naveX = 0, naveZ = 0, naveTx = 0, naveTz = 0;
   var modoPie = false, px = 0, pz = 0, pyaw = 0, ppit = 0, sentado = null, correr = false, tIx = 0, tIy = 0, saltoY = 0, saltoV = 0, jet = 1, volar = false, jetOn = false, golpeT = 0, golpePend = false, manosPie = null,  stk = null, lookId = null, cercaT = null, cercaN = false, cercaG = null, cercaB = null, vA = null, qA = null, vB = null, vC = null;
+  var agach = false, agY = 0, rotI = 0, aimO = null, aimT = 0, RAYM = null;
   var pl = null, ret = null, key = '', nave = null, pad = 60, colocadas = [], ghost = null, itemSel = null, rotG = 0, modoBorrar = false, cargando = '', alt = false;
   var fx = 0, fz = 0, yaw = 0.6, pit = 0.75, dist = 160, punteros = {}, pinch0 = 0, dist0 = 0, mov = 0, bR = 0, bZ = 0, tToast = 0;
 
@@ -240,8 +241,19 @@ function muestra(x, z, tipo) {
     if (rocaAv.t <= 0) return; rocaAv.t -= dt; if (rocaAv.t > 0) return;
     var k, txt = []; for (k in rocaAv.tot) txt.push('+' + rocaAv.tot[k] + ' ' + (E.Iconos.RES[k] ? E.Iconos.RES[k].n : k)); rocaAv.tot = {}; if (txt.length) toast(txt.join('   '), 1.6);
   }
+  function apuntaMej(dt) {   // la base o pared que está bajo la mira (+): solo esa se puede mejorar
+    aimT -= dt; if (aimT > 0) return; aimT = 0.12;
+    if (!modoPie || sentado) { aimO = null; return; }
+    var cp = Math.cos(ppit), i, o, h, bd = 8, best = null;
+    RAYM = RAYM || new THREE.Raycaster(); RAYM.near = 0; RAYM.far = 8;
+    RAYM.set(new THREE.Vector3(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + agY, pz), new THREE.Vector3(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp));
+    for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (!(o.item.base || o.item.pared) || !o.vz || o.fin || (o.niv || 0) >= 4) continue;
+      if (Math.hypot(o.x - px, o.z - pz) > o.r + 9) continue;
+      h = RAYM.intersectObject(o.g, true); if (h.length && h[0].distance < bd) { bd = h[0].distance; best = o; } }
+    if (best !== aimO) { aimO = best; cercaM = best; actualizarUI(); }
+  }
   function golpearRocas() {   // el golpe del jugador: desde los ojos hacia donde mira
-    if (!TER || !E.Rocas) return; var cp = Math.cos(ppit), o = new THREE.Vector3(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY, pz), d = new THREE.Vector3(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp);
+    if (!TER || !E.Rocas) return; var cp = Math.cos(ppit), o = new THREE.Vector3(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + agY, pz), d = new THREE.Vector3(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp);
     if (E.Rocas.golpear(o, d)) return; golpearMaquina(d);
   }
   function golpearMaquina(d) {   // GOLPEAR cerca de un generador o bidón: lo enciende / apaga / vierte
@@ -572,7 +584,7 @@ function muestra(x, z, tipo) {
   function eqManos(m, arma) {   // las dos manos del soldado (sus brazos con IK) agarran el arma o el mango
     var g = manosPie.u.group, pa = manosPie.pa, ag = arma ? EQ_AG.arma : EQ_AG.herr, sc0 = m.scale.x || 1;
     EQ_V1 = EQ_V1 || new THREE.Vector3(); EQ_V2 = EQ_V2 || new THREE.Vector3();
-    g.visible = true; g.position.set(px - Math.sin(pyaw) * EQ_ADEL, pyF + saltoY, pz - Math.cos(pyaw) * EQ_ADEL); g.rotation.set(0, pyaw + PI, 0);
+    g.visible = true; g.position.set(px - Math.sin(pyaw) * EQ_ADEL, pyF + saltoY + agY, pz - Math.cos(pyaw) * EQ_ADEL); g.rotation.set(0, pyaw + PI, 0);
     if (manosPie.tercera) { manosPie.tercera = false; pa.head.visible = false; manosPie.body.rotation.set(0, 0, 0); manosPie.body.position.y = manosPie.by0; }
     g.updateMatrixWorld(true); cam.updateMatrixWorld(true); m.updateMatrixWorld(true);
     EQ_V1.set(ag.d[0], ag.d[1] / (arma ? 1 : sc0), ag.d[2]); m.localToWorld(EQ_V1);
@@ -840,7 +852,7 @@ function muestra(x, z, tipo) {
     quitarGhost(); modoBorrar = false; itemSel = item; ui.panel.classList.remove('on');
     asegurar(item, function (ok) {
       if (!ok || itemSel !== item) { if (!ok) { toast('NO SE PUDO DESCARGAR'); itemSel = null; } actualizarUI(); return; }
-      ghost = instanciar(item); if (!ghost) { toast('ERROR AL CREAR'); itemSel = null; } else { ghost.g.userData.fantasma = true; rotG = 0; }
+      ghost = instanciar(item); if (!ghost) { toast('ERROR AL CREAR'); itemSel = null; } else { ghost.g.userData.fantasma = true; rotG = 0; rotI = 0; }
       actualizarUI();
     });
     actualizarUI();
@@ -852,34 +864,60 @@ function muestra(x, z, tipo) {
   var DIA = 86400, REGEN = 100 / DIA, DECAY = 100 / (3 * DIA), MAX_OFFLINE = 48 * 3600 * 1000, DIAS_BODEGA = 14;
   /* barra rápida (como en los juegos de supervivencia) y mochila: lo que compraste (muros, portones, torretas…) y tus recursos */
   var hotSel = 0, hotSig = '';
-  function objetosInv() {   // lista ordenada: primero lo comprado (defensas), luego los recursos
+  var EQ_INFO = { ak: ['AK', '🔫'], thompson: ['Thompson', '🔫'], pico_pro: ['Pico pro', '⛏'], pico_metal: ['Pico metal', '⛏'], pico_piedra: ['Pico piedra', '⛏'], hacha_pro: ['Hacha pro', '🪓'], hacha_sierra: ['Hacha sierra', '🪓'], hacha_piedra: ['Hacha piedra', '🪓'], pala_pro: ['Pala pro', '⚒'], pala_madera: ['Pala madera', '⚒'], rastrillo_pro: ['Rastrillo pro', '🌾'], rastrillo_madera: ['Rastrillo madera', '🌾'], cana_pro: ['Caña pro', '🎣'], cana_madera: ['Caña madera', '🎣'] };
+  var HOT_DEF = ['e:ak', 'e:pico_piedra', 'e:hacha_piedra', 'c:base_c', 'c:pared', 'c:generador'];
+  function hotLs() { var h = leer('hot', null); if (!Array.isArray(h) || h.length !== 6) h = HOT_DEF.slice(); return h; }
+  function itemDe(id) { var i; for (i = 0; i < CATALOGO.length; i++) if (CATALOGO[i].id === id) return CATALOGO[i]; return null; }
+  function hotEnt(s) {   // 'e:ak' = herramienta/arma · 'c:base_c' = objeto para colocar
+    if (!s) return null; var id = s.slice(2), f, it;
+    if (s.charAt(0) === 'e') { f = EQ_INFO[id]; return f ? { t: 'e', id: id, nom: f[0], emo: f[1], k: s } : null; }
+    it = itemDe(id); return it ? { t: 'c', it: it, id: id, nom: it.nombre, k: s, n: it.defensa ? stockDe(id) : 0 } : null;
+  }
+  function imgH(e, px) {
+    if (e.t === 'e') return '<span style="font-size:' + Math.round(px * 0.7) + 'px;line-height:1">' + e.emo + '</span>';
+    var u = E.Iconos.miniatura(e.it.id, null);
+    if (u) return '<img src="' + u + '" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain">';
+    miniDe(e.it, function () { hotSig = ''; if (ui && ui.moch && ui.moch.classList.contains('on')) pintarMoch(); });
+    return '<span style="font-size:10px;letter-spacing:.04em">' + e.it.nombre.slice(0, 5).toUpperCase() + '</span>';
+  }
+  function hotUsar(n) {
+    hotSel = n; pintarHot(true); var e = hotEnt(hotLs()[n]);
+    if (!e) { pintarMoch(); ui.moch.classList.add('on'); return; }
+    if (e.t === 'e') {
+      if (!modoPie) { toast('BAJA A PIE PARA USARLO · BAJAR A PIE', 2); return; }
+      quitarGhost(); modoCons = false; ui.panel.classList.remove('on'); if (!tieneH(e.id)) { toast('NO LA TIENES · FABRÍCALA EN LA TIENDA', 2); return; } var k = EQ.lista.indexOf(e.id); eqElegir(EQ.i === k ? -1 : k); actualizarUI(); return;
+    }
+    if ((e.it.base || e.it.pared) && !modoPie) { toast('LAS BASES Y PAREDES SOLO SE COLOCAN A PIE · PULSA BAJAR A PIE', 2.6); return; }
+    if (e.it.defensa && stockDe(e.id) <= 0) { toast('NO TIENES · CÓMPRALO EN UNA ESTACIÓN', 2.2); return; }
+    if (modoCons && (ghost || itemSel) && (ghost ? ghost.item : itemSel) === e.it) { salirCons(); return; }
+    if (modoPie) eqElegir(-1);
+    modoCons = true; elegir(e.it, false); actualizarUI();
+  }
+  function objetosInv() {   // solo recursos (se ven al abrir la mochila)
     var inv = invL(), out = [];
-    CATALOGO.forEach(function (it) { if (it.defensa && !it.oculto) { var n = stockDe(it.id); if (n > 0) out.push({ t: 'd', it: it, n: n, k: it.id }); } });
     Object.keys(E.Iconos.RES).forEach(function (k) { if (inv[k] > 0) out.push({ t: 'r', k: k, n: Math.floor(inv[k]) }); });
     return out;
   }
-  function imgObj(o, px) {   // miniatura real del modelo si ya existe; si no, la pide y mientras tanto pone las iniciales
-    if (o.t === 'r') return E.Iconos.svg(o.k, px);
-    var u = E.Iconos.miniatura(o.it.id, null);
-    if (u) return '<img src="' + u + '" style="width:' + px + 'px;height:' + px + 'px;object-fit:contain">';
-    miniDe(o.it, function () { hotSig = ''; if (ui && ui.moch && ui.moch.classList.contains('on')) pintarMoch(); });
-    return '<span style="font-size:10px;letter-spacing:.04em">' + o.it.nombre.slice(0, 5).toUpperCase() + '</span>';
-  }
-  function usarObj(o) { if (o && o.t === 'd') { if (ui.moch) ui.moch.classList.remove('on'); elegir(o.it); } }
   function pintarHot(forzar) {
-    if (!ui || !ui.hotS) return; var ls = objetosInv().slice(0, 6), sig = ls.map(function (o) { return o.k + o.n; }).join('|') + '#' + hotSel;
-    if (sig === hotSig && !forzar) return; hotSig = sig; ui.hotLs = ls;
-    ui.hotS.forEach(function (d, i) { var o = ls[i]; d.className = 'jn-hot-s' + (i === hotSel ? ' sel' : ''); d.innerHTML = '<small class="n">' + (i + 1) + '</small>' + (o ? imgObj(o, 30) + '<b>' + o.n + '</b>' : ''); });
+    if (!ui || !ui.hotS) return; var h = hotLs(), ls = h.map(hotEnt), sig = ls.map(function (o) { return o ? o.k + (o.n || '') : '-'; }).join('|') + '#' + hotSel + (itemSel || ghost ? '+' : '');
+    if (sig === hotSig && !forzar) return; hotSig = sig;
+    ui.hotS.forEach(function (d, i) { var o = ls[i]; d.className = 'jn-hot-s' + (i === hotSel ? ' sel' : ''); d.innerHTML = '<small class="n">' + (i + 1) + '</small>' + (o ? imgH(o, 28) + '<em>' + o.nom + '</em>' + (o.n ? '<b>' + o.n + '</b>' : '') : '<span style="opacity:.4;font-size:18px">+</span>'); });
   }
   function pintarMoch() {
     var M = ui.moch; if (!M) return; M.innerHTML = ''; var W = el('div', 'jn-moch-w', M), cab = el('div', 'jn-moch-cab', W); el('b', '', cab, 'MOCHILA'); var x = el('button', 'jn-mapa-x', cab, '✕'); x.onclick = function () { M.classList.remove('on'); };
-    var ls = objetosInv(), g = el('div', 'jn-moch-g', W), i;
-    ls.forEach(function (o) {
-      var c = el('div', 'jn-moch-c', g), nm = o.t === 'd' ? o.it.nombre : E.Iconos.RES[o.k].n; c.innerHTML = '<div class="im">' + imgObj(o, 40) + '</div><b>' + o.n + '</b><small>' + nm + '</small>';
-      if (o.t === 'd') { c.classList.add('us'); c.onclick = function () { usarObj(o); }; }
-    });
-    for (i = ls.length; i < 24; i++) el('div', 'jn-moch-c vac', g);
-    el('div', 'jn-lb-nota', W, 'Toca un objeto comprado (muro, portón, torreta…) para colocarlo. Los recursos se gastan al construir.');
+    var h = hotLs(), i, g;
+    el('div', 'jn-fl-sub', W, 'BARRA RÁPIDA · elige una casilla y toca un objeto');
+    g = el('div', 'jn-moch-g', W); h.forEach(function (k, n) { var e = hotEnt(k), c = el('div', 'jn-moch-c us', g); c.innerHTML = '<div class="im">' + (e ? imgH(e, 30) : '+') + '</div><small>' + (n + 1) + (e ? ' · ' + e.nom : '') + '</small>'; if (n === hotSel) c.style.outline = '2px solid #fff'; c.onclick = function () { hotSel = n; pintarHot(true); pintarMoch(); }; });
+    el('div', 'jn-fl-sub', W, 'HERRAMIENTAS, ARMAS Y OBJETOS PARA COLOCAR');
+    g = el('div', 'jn-moch-g', W);
+    var todo = EQ.lista.filter(tieneH).map(function (id) { return 'e:' + id; });
+    CATALOGO.forEach(function (it) { if (!it.oculto && (it.base || it.pared || it.maq || it.id === 'dron' || (it.defensa && stockDe(it.id) > 0))) todo.push('c:' + it.id); });
+    todo.forEach(function (k) { var e = hotEnt(k); if (!e) return; var c = el('div', 'jn-moch-c us', g); c.innerHTML = '<div class="im">' + imgH(e, 36) + '</div>' + (e.n ? '<b>' + e.n + '</b>' : '') + '<small>' + e.nom + '</small>';
+      c.onclick = function () { var hh = hotLs(); hh[hotSel] = k; guardar('hot', hh); pintarHot(true); toast('CASILLA ' + (hotSel + 1) + ': ' + e.nom.toUpperCase(), 1.2); pintarMoch(); }; });
+    el('div', 'jn-fl-sub', W, 'RECURSOS');
+    var ls = objetosInv(); g = el('div', 'jn-moch-g', W);
+    ls.forEach(function (o) { var c = el('div', 'jn-moch-c', g); c.innerHTML = '<div class="im">' + E.Iconos.svg(o.k, 40) + '</div><b>' + o.n + '</b><small>' + E.Iconos.RES[o.k].n + '</small>'; });
+    for (i = ls.length; i < 12; i++) el('div', 'jn-moch-c vac', g);
   }
   function invL() { return leer('inv', {}) || {}; }
   function alcanza(c) { if (!c || jug.pruebas) return true; var iv = invL(), k; for (k in c) if ((iv[k] || 0) < c[k]) return false; return true; }
@@ -984,7 +1022,7 @@ function muestra(x, z, tipo) {
     return true;
   }
   function posBase(cx, cz) {
-    var g = ghost.g, e0 = ghost.ed[0], best = null, bd = 1e9, i, j, k, b, ar, e, th, p, nx, nz, occ, d;
+    var g = ghost.g, e0 = ghost.ed[rotI % ghost.ed.length], best = null, bd = 1e9, i, j, k, b, ar, e, th, p, nx, nz, occ, d;
     for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!esBase(b)) continue; ar = aristasDe(b);
       for (j = 0; j < ar.length; j++) { e = ar[j]; th = e.ang + Math.PI - e0.ang; p = rotPt(th, e0.x, e0.z); nx = e.x - p[0]; nz = e.z - p[1]; occ = false;
         for (k = 0; k < colocadas.length; k++) if (esBase(colocadas[k]) && Math.hypot(colocadas[k].x - nx, colocadas[k].z - nz) < 0.8 * (colocadas[k].inr + ghost.inr)) { occ = true; break; }
@@ -1071,13 +1109,13 @@ function muestra(x, z, tipo) {
     hold('⟲', function (v) { bR = v ? -1 : 0; }); hold('⟳', function (v) { bR = v ? 1 : 0; }); hold('＋', function (v) { bZ = v ? -1 : 0; }); hold('－', function (v) { bZ = v ? 1 : 0; });
     ui.barra = el('div', 'jn-pl-barra', L);
     ui.bEq = el('button', 'jn-btn', ui.barra, 'EQUIPO: MANOS'); ui.bEq.onclick = function () { var n = EQ.i + 1; if (n >= EQ.lista.length) n = -1; eqElegir(n); };
-    ui.bRec = el('button', 'jn-btn', ui.barra, 'RECARGAR'); ui.bRec.onclick = function () { if (EQ.o && EQ.o.userData.recargar) EQ.o.userData.recargar(); };
+    ui.bRecA = el('button', 'jn-btn', ui.barra, 'RECARGAR'); ui.bRecA.onclick = function () { if (EQ.o && EQ.o.userData.recargar) EQ.o.userData.recargar(); };
     ui.bModo = el('button', 'jn-btn', ui.barra, 'MODO DE TIRO'); ui.bModo.onclick = function () { if (EQ.o && EQ.o.userData.modo) { var tx = EQ.o.userData.modo(); if (tx) toast(String(tx).toUpperCase(), 1.4); } };
-    ui.bCons = el('button', 'jn-btn', ui.barra, 'CONSTRUIR'); ui.bCons.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'c'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
-    ui.bEdif = el('button', 'jn-btn', ui.barra, 'EDIFICACIONES'); ui.bEdif.onclick = function () { quitarGhost(); modoBorrar = false; modoCons = true; catModo = 'e'; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
+    ui.bTienda = el('button', 'jn-btn', ui.barra, 'TIENDA'); ui.bTienda.onclick = function () { quitarGhost(); modoBorrar = false; pintarCatalogo(); ui.panel.classList.add('on'); actualizarUI(); };
+    ui.bCons = el('button', 'jn-btn', ui.barra, ''); ui.bEdif = el('button', 'jn-btn', ui.barra, ''); ui.bCons.style.display = ui.bEdif.style.display = 'none';
     ui.bMej = el('button', 'jn-btn', ui.barra, 'MEJORAR'); ui.bMej.onclick = function () { mejorarBase(cercaM); };
     ui.bCol = el('button', 'jn-btn jn-grande', ui.barra, 'COLOCAR'); ui.bCol.addEventListener('pointerdown', function (ev) { colocar(); ev.preventDefault(); });
-    ui.bRot = el('button', 'jn-btn', ui.barra, 'GIRAR'); ui.bRot.addEventListener('pointerdown', function (ev) { var b0 = ghost && ghost.item.base; rotG += b0 === 't' ? PI / 3 : (b0 === 'c' || b0 === 'q') ? PI / 2 : PI / 4; ev.preventDefault(); });
+    ui.bRot = el('button', 'jn-btn', ui.barra, 'ROTAR'); ui.bRot.addEventListener('pointerdown', function (ev) { var b0 = ghost && ghost.item.base; rotG += b0 === 't' ? PI / 3 : (b0 === 'c' || b0 === 'q') ? PI / 2 : PI / 4; rotI++; ev.preventDefault(); });
     ui.bCan = el('button', 'jn-btn', ui.barra, 'CANCELAR'); ui.bCan.onclick = function () { quitarGhost(); if (modoCons) { pintarCatalogo(); ui.panel.classList.add('on'); } actualizarUI(); };
     ui.bTer = el('button', 'jn-btn', ui.barra, '3.ª PERSONA'); ui.bTer.onclick = function () { terceraP = !terceraP; actualizarUI(); };
     ui.bSalC = el('button', 'jn-btn', ui.barra, 'SALIR DE CONSTRUIR'); ui.bSalC.onclick = salirCons;
@@ -1096,7 +1134,8 @@ function muestra(x, z, tipo) {
     ui.bRecu = el('button', 'jn-btn', ui.barra, 'RECURSOS'); ui.bRecu.onclick = function () { recPanel(); ui.rec.classList.add('on'); };
     ui.bMoch = el('button', 'jn-btn', ui.barra, 'MOCHILA'); ui.bMoch.onclick = function () { pintarMoch(); ui.moch.classList.add('on'); };
     ui.bPerro = el('button', 'jn-btn', ui.barra, 'PERRO'); ui.bPerro.onclick = function () { if (ui.perro.classList.contains('on')) ui.perro.classList.remove('on'); else { pintarPerro(); ui.perro.classList.add('on'); } };
-    ui.bCor = el('button', 'jn-btn', ui.barra, 'CORRER'); ui.bCor.onclick = function () { correr = !correr; ui.bCor.classList.toggle('on', correr); };
+    ui.bCor = el('button', 'jn-btn', ui.barra, 'CORRER'); ui.bCor.onclick = function () { correr = !correr; if (correr) agach = false; ui.bCor.classList.toggle('on', correr); ui.bAg.classList.toggle('on', agach); };
+    ui.bAg = el('button', 'jn-btn', ui.barra, 'AGACHARSE'); ui.bAg.onclick = function () { agach = !agach; if (agach) { correr = false; ui.bCor.classList.remove('on'); } ui.bAg.classList.toggle('on', agach); };
     ui.bSen = el('button', 'jn-btn', ui.barra, 'BAJAR DE LA TORRETA'); ui.bSen.onclick = function () { if (sentado) levantarse(); };
     ui.bUsar = el('div', 'jn-pl-usar', L); el('span', '', ui.bUsar, '✋'); el('b', '', ui.bUsar, 'USAR'); ui.bUsar.addEventListener('pointerdown', function (ev) { if (cercaN && !cercaT && !cercaG && !sentado && !cercaB) despegar(); else if (cercaT && !sentado) sentarse(cercaT); else if (cercaB && !cercaG && !sentado) abrirMant(cercaB); else if (cercaG && !sentado) { cercaG.abierto = !cercaG.abierto; toast(cercaG.abierto ? 'PORTÓN ABIERTO' : 'PORTÓN CERRADO', 1); } ev.preventDefault(); });
     ui.bSal = el('button', 'jn-btn jn-grande jn-pl-saltar', L, 'SALTAR'); ui.bSal.addEventListener('pointerdown', function (ev) { if (nadando) { nUp = true; try { ui.bSal.setPointerCapture(ev.pointerId); } catch (x) { } } else if (saltoY <= 0.001 && modoPie && !sentado) saltoV = 4.6; ev.preventDefault(); });
@@ -1105,11 +1144,11 @@ function muestra(x, z, tipo) {
     ui.bBuc.addEventListener('pointerdown', function (ev) { nDown = true; try { ui.bBuc.setPointerCapture(ev.pointerId); } catch (x) { } ev.preventDefault(); });
     ['pointerup', 'pointercancel'].forEach(function (n) { ui.bBuc.addEventListener(n, function () { nDown = false; }); });
     ui.aire = el('div', 'jn-aire', L, '<i></i>'); ui.aireI = ui.aire.firstChild; ui.aire.style.display = 'none';
-    ui.hot = el('div', 'jn-hot', L); ui.hotS = []; for (var hi = 0; hi < 6; hi++) (function (n) { var d = el('div', 'jn-hot-s' + (n === 0 ? ' sel' : ''), ui.hot); d.addEventListener('pointerdown', function (ev) { hotSel = n; pintarHot(true); usarObj((ui.hotLs || [])[n]); ev.preventDefault(); ev.stopPropagation(); }); ui.hotS.push(d); })(hi);
+    ui.hot = el('div', 'jn-hot', L); ui.hotS = []; for (var hi = 0; hi < 6; hi++) (function (n) { var d = el('div', 'jn-hot-s', ui.hot); d.addEventListener('pointerdown', function (ev) { hotUsar(n); ev.preventDefault(); ev.stopPropagation(); }); ui.hotS.push(d); })(hi);
     ui.bVol = el('button', 'jn-btn jn-grande jn-pl-volar', L, 'VOLAR');
     ui.bVol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado) volar = true; try { ui.bVol.setPointerCapture(ev.pointerId); } catch (x) { } ev.preventDefault(); });
     ['pointerup', 'pointercancel'].forEach(function (n) { ui.bVol.addEventListener(n, function () { volar = false; }); });
-    ui.bGol = el('button', 'jn-btn jn-grande jn-pl-golpe', L, 'GOLPEAR'); ui.bGol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado) { if (EQ.arma && EQ.o) EQ.o.userData.apretar(true); else if (golpeT <= 0) { golpeT = 0.45; golpePend = true; } } ev.preventDefault(); });
+    ui.bGol = el('button', 'jn-btn jn-grande jn-pl-golpe', L, 'GOLPEAR'); ui.bGol.addEventListener('pointerdown', function (ev) { if (modoPie && !sentado && (ghost || modoCons)) { if (ghost) colocar(); } else if (modoPie && !sentado) { if (EQ.arma && EQ.o) EQ.o.userData.apretar(true); else if (golpeT <= 0) { golpeT = 0.45; golpePend = true; } } ev.preventDefault(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { ui.bGol.addEventListener(n, function () { if (EQ.arma && EQ.o) EQ.o.userData.apretar(false); }); });
     ui.bRec = el('button', 'jn-btn', ui.barra, 'RECARGAR'); ui.bRec.onclick = function () { if (sentado) sentado.api.recargar(); };
     ui.bFue = el('button', 'jn-btn jn-grande jn-fuego', L, 'DISPARAR'); ['pointerdown'].forEach(function (n) { ui.bFue.addEventListener(n, function (ev) { if (sentado) sentado.api.disparar(true); ev.preventDefault(); }); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { ui.bFue.addEventListener(n, function () { if (sentado) sentado.api.disparar(false); }); });
@@ -1118,10 +1157,10 @@ function muestra(x, z, tipo) {
     function tb(txt, cls, f) { var b = el('div', 'jn-ico ' + cls, ui.tor, txt); b.addEventListener('pointerdown', function (ev) { f(1); b.setPointerCapture && b.setPointerCapture(ev.pointerId); ev.preventDefault(); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, function () { f(0); }); }); return b; }
     tb('▲', 'tu', function (v) { tIy = v; }); tb('◀', 'tl', function (v) { tIx = v; }); tb('▶', 'tr', function (v) { tIx = -v; }); tb('▼', 'td', function (v) { tIy = -v; });
     ui.sb = el('div', 'jn-pl-sb', L); ui.sk = el('div', 'jn-pl-sk', L); ui.mira = el('div', 'jn-pl-mira', L, '+'); ui.izq = izq;
-    ui.panel = el('div', 'jn-pmenu jn-pl-panel', L, ''); var cab = el('div', 'jn-pl-cab', ui.panel); el('b', '', cab, 'ESTRUCTURAS'); var x = el('button', 'jn-mapa-x', ui.panel, '✕'); x.onclick = function () { ui.panel.classList.remove('on'); };
+    ui.panel = el('div', 'jn-pmenu jn-pl-panel', L, ''); var cab = el('div', 'jn-pl-cab', ui.panel); el('b', '', cab, 'TIENDA'); var x = el('button', 'jn-mapa-x', ui.panel, '✕'); x.onclick = function () { ui.panel.classList.remove('on'); if (!ghost && !itemSel) modoCons = false; actualizarUI(); };
     ui.lstCat = el('div', 'jn-fl-lista', ui.panel);
     ui.moch = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.rec = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.mant = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, ''); ui.perro = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, '');
-    [['p_cons', ui.bCons], ['p_col', ui.bCol], ['p_rot', ui.bRot], ['p_can', ui.bCan], ['p_demoler', ui.bBor], ['p_nave', ui.bNave], ['p_despegar', ui.bDes], ['p_pie', ui.bPie], ['p_correr', ui.bCor], ['p_usar', ui.bUsar], ['p_saltar', ui.bSal], ['p_golpe', ui.bGol], ['p_volar', ui.bVol], ['p_disparar', ui.bFue], ['p_torreta', ui.tor], ['p_zoom', ui.izq], ['p_recargar', ui.bRec], ['p_sen', ui.bSen], ['p_edif', ui.bEdif], ['p_bucear', ui.bBuc], ['p_perro', ui.bPerro], ['p_moch', ui.bMoch], ['p_mej', ui.bMej], ['p_salc', ui.bSalC], ['p_ter', ui.bTer]].forEach(function (q) { if (q[1]) q[1].setAttribute('data-ctl', q[0]); });
+    [['p_tienda', ui.bTienda], ['p_agachar', ui.bAg], ['p_cons', ui.bCons], ['p_col', ui.bCol], ['p_rot', ui.bRot], ['p_can', ui.bCan], ['p_demoler', ui.bBor], ['p_nave', ui.bNave], ['p_despegar', ui.bDes], ['p_pie', ui.bPie], ['p_correr', ui.bCor], ['p_usar', ui.bUsar], ['p_saltar', ui.bSal], ['p_golpe', ui.bGol], ['p_volar', ui.bVol], ['p_disparar', ui.bFue], ['p_torreta', ui.tor], ['p_zoom', ui.izq], ['p_recargar', ui.bRec], ['p_sen', ui.bSen], ['p_edif', ui.bEdif], ['p_bucear', ui.bBuc], ['p_perro', ui.bPerro], ['p_moch', ui.bMoch], ['p_mej', ui.bMej], ['p_salc', ui.bSalC], ['p_ter', ui.bTer]].forEach(function (q) { if (q[1]) q[1].setAttribute('data-ctl', q[0]); });
     E.aplicarLayout(L);
   }
   var colaMini = [], miniOn = false;
@@ -1180,20 +1219,38 @@ function muestra(x, z, tipo) {
     cm.x = 1e9;
   }
   var catModo = 'c';   // 'c' = CONSTRUIR (bases y defensas) · 'e' = EDIFICACIONES
+  var CRAFT = { pico_metal: { hierro: 8, piedra: 4 }, pico_pro: { titanio: 4, hierro: 10 }, hacha_sierra: { hierro: 6, piedra: 4 }, hacha_pro: { titanio: 4, hierro: 10 }, pala_pro: { hierro: 8 }, rastrillo_pro: { hierro: 8 }, cana_pro: { hierro: 6, cobre: 3 } };
+  var CRAFT_DEF = { ak: 1, thompson: 1, pico_piedra: 1, hacha_piedra: 1, pala_madera: 1, rastrillo_madera: 1, cana_madera: 1 };
+  function tieneH(id) { return !!(jug.pruebas || CRAFT_DEF[id] || (leer('herr', {}) || {})[id]); }
+  function catDe(it) { return (it.base || it.defensa || it.pared) ? 'c' : (it.maq || it.id === 'dron') ? 'i' : 'e'; }
+  var TABS = [['c', 'CONSTRUCCIÓN'], ['e', 'EDIFICACIONES'], ['i', 'INTERIORES'], ['h', 'HERRAMIENTAS']];
+  var NOTA_CAT = { c: 'Bases y paredes (5 niveles: madera, tablas, piedra, metal y nave) y defensas. Las bases y paredes solo se colocan a pie.', e: 'Edificios y edificaciones.', i: 'Generadores, bidones, drones y otras cosas para tus bases.', h: 'Fabrica herramientas mejores. Quedan en tu mochila para ponerlas en la barra.' };
   function pintarCatalogo() {
     var L = ui.lstCat, sy = L.scrollTop; L.innerHTML = '';
+    var tb = el('div', 'jn-tabs', L); TABS.forEach(function (t) { var b = el('button', 'jn-btn' + (catModo === t[0] ? ' on' : ''), tb, t[1]); b.onclick = function () { catModo = t[0]; pintarCatalogo(); }; });
     var cr = el('div', 'jn-cred', L, 'TU INVENTARIO · ' + ['piedra', 'hierro', 'cobre', 'titanio', 'oro', 'piezas'].map(function (k) { return E.Iconos.svg(k, 16) + (invL()[k] || 0); }).join('  ')); cr.style.fontSize = '13px';
     if (jug.pruebas) el('div', 'jn-lb-nota', L, 'Modo pruebas: construir no cuesta materiales.');
     var g = el('div', 'jn-grid jn-grid-cat', L);
-    el('div', 'jn-lb-nota', L, catModo === 'c' ? 'Bases y paredes (5 niveles: madera, tablas, piedra, metal y nave) y defensas. Las bases y paredes solo se colocan a pie.' : 'Edificios y edificaciones.');
+    el('div', 'jn-lb-nota', L, NOTA_CAT[catModo]);
+    if (catModo === 'h') {
+      Object.keys(EQ_INFO).forEach(function (id) {
+        if (CRAFT_DEF[id] && id !== 'pico_piedra' && id !== 'hacha_piedra' && id !== 'pala_madera' && id !== 'rastrillo_madera' && id !== 'cana_madera') return;
+        var f = EQ_INFO[id], co = CRAFT[id], tiene = tieneH(id);
+        var c = E.Iconos.cuadro(g, { html: '<span style="font-size:34px">' + f[1] + '</span>', titulo: f[0], sub: tiene ? 'Ya la tienes' : 'Se fabrica con materiales' });
+        if (co && !tiene) chipsCosto(c, co);
+        var b = el('button', 'jn-btn', c, tiene ? 'LA TIENES' : alcanza(co) ? 'FABRICAR' : 'FALTAN MATERIALES'); b.disabled = tiene || !alcanza(co);
+        b.onclick = function () { if (!alcanza(co)) return; gastar(co); var h = leer('herr', {}) || {}; h[id] = 1; guardar('herr', h); toast('FABRICADO: ' + f[0].toUpperCase(), 1.6); pintarCatalogo(); };
+      });
+      L.scrollTop = sy; return;
+    }
     CATALOGO.forEach(function (it) {
-      if (it.oculto || (!!(it.base || it.defensa || it.pared)) !== (catModo === 'c')) return;
+      if (it.oculto || catDe(it) !== catModo) return;
       var c = E.Iconos.cuadro(g, { html: '<span class="jn-cuad-cargando">…</span>', titulo: it.nombre, sub: it.desc }), im = c.querySelector('.jn-cuad-im');
       miniDe(it, function (url) { if (url && im && im.parentNode) { var i = new Image(); i.src = url; i.className = 'jn-cuad-img'; im.insertBefore(i, im.firstChild); var w = im.querySelector('.jn-cuad-cargando'); if (w) w.remove(); } });
       var b;
       if (it.defensa) { var n = stockDe(it.id); el('div', 'jn-chips', c, '<span>Ya comprado: ' + n + '</span>'); b = el('button', 'jn-btn', c, n > 0 ? 'COLOCAR (' + n + ')' : 'CÓMPRALO EN UNA ESTACIÓN'); b.disabled = n <= 0; }
       else { var co = COSTOS[it.id]; if (co) chipsCosto(c, co); b = el('button', 'jn-btn', c, alcanza(co) ? 'CONSTRUIR' : 'FALTAN MATERIALES'); b.disabled = !alcanza(co); }
-      b.onclick = function () { elegir(it); };
+      b.onclick = function () { if (modoPie) eqElegir(-1); modoCons = true; elegir(it); };
     });
     L.scrollTop = sy;
   }
@@ -1220,11 +1277,17 @@ function muestra(x, z, tipo) {
     if (!ui) return; var pon = !!(ghost || itemSel), pie = modoPie, sen = !!sentado;
     function vis(b, v) { b.style.display = v ? '' : 'none'; }
     ui.tit.textContent = pl ? pl.nombre.toUpperCase() + ' · BASE ' + nEst() + '/' + MAX_EST + (colocadas.length > nEst() ? ' · DEFENSAS ' + (colocadas.length - nEst()) : '') : '';
-    vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, modoCons && !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.vz) ui.bMej.textContent = 'MEJORAR A ' + NOM_NIV[(cercaM.niv || 0) + 1].toUpperCase(); vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
+    vis(ui.bPerro, !!datosPerro() && !pon && !modoBorrar && !sen); vis(ui.bCons, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bEdif, !modoCons && !pon && !modoBorrar && !sen); vis(ui.bMej, !!cercaM && pie && !sen); vis(ui.bSalC, modoCons && !sen); if (cercaM && cercaM.vz) ui.bMej.textContent = 'MEJORAR A ' + NOM_NIV[(cercaM.niv || 0) + 1].toUpperCase(); vis(ui.hot, !sen); vis(ui.bMoch, !sen); vis(ui.bCol, pon); vis(ui.bRot, pon); vis(ui.bCan, pon);
     vis(ui.bNave, !sen && !pon && !(!pie && modoBorrar)); vis(ui.bBor, modoCons || (!pie && !pon)); ui.bBor.textContent = modoBorrar ? 'LISTO' : 'DEMOLER'; vis(ui.bDes, !sen && !pon);
     vis(ui.bTer, pie && !sen); ui.bTer.textContent = terceraP ? '1.ª PERSONA' : '3.ª PERSONA';
-    vis(ui.bEq, pie && !sen && !pon); vis(ui.bRec, pie && !sen && !pon && EQ.arma); vis(ui.bModo, pie && !sen && !pon && EQ.arma);
-    vis(ui.bPie, !sen && !pon && !modoBorrar); ui.bPie.textContent = pie ? 'VISTA BASE' : 'BAJAR A PIE'; vis(ui.bCor, pie && !sen && !pon); vis(ui.bSen, sen); ui.bUsar.style.display = (pie && !sen && !pon && (cercaT || cercaG || cercaB || cercaN)) ? 'flex' : 'none'; vis(ui.bSal, pie && !sen && !pon); vis(ui.bVol, pie && !sen && !pon); vis(ui.bGol, pie && !sen && !pon);
+    vis(ui.bEq, pie && !sen && !pon); vis(ui.bRecA, pie && !sen && !pon && EQ.arma); vis(ui.bModo, pie && !sen && !pon && EQ.arma);
+    vis(ui.bPie, !sen && !pon && !modoBorrar); ui.bPie.textContent = pie ? 'VISTA BASE' : 'BAJAR A PIE'; vis(ui.bCor, pie && !sen && !pon); vis(ui.bSen, sen); ui.bUsar.style.display = (pie && !sen && !pon && (cercaT || cercaG || cercaB || cercaN)) ? 'flex' : 'none'; vis(ui.bSal, pie && !sen && !pon); vis(ui.bVol, pie && !sen && !pon); vis(ui.bGol, pie && !sen);
+    vis(ui.bCons, false); vis(ui.bEdif, false); vis(ui.bTienda, !sen && !pon && !modoBorrar && !(pie && modoCons)); vis(ui.bAg, pie && !sen && !pon);
+    if (pie && !sen) {   // a pie: solo la barra de objetos; construyendo: X, GOLPEAR, ROTAR y MEJORAR
+      vis(ui.bEq, false); vis(ui.bCons, false); vis(ui.bEdif, false);
+      if (modoCons || pon) { [ui.bTienda, ui.bAg, ui.bPerro, ui.bMoch, ui.bRecu, ui.bNave, ui.bDes, ui.bPie, ui.bTer, ui.bCor, ui.bSal, ui.bVol, ui.bRecA, ui.bModo, ui.bBor, ui.bCol, ui.bCan].forEach(function (b) { vis(b, false); }); ui.bUsar.style.display = 'none';
+        vis(ui.bRot, !!ghost); vis(ui.bSalC, true); vis(ui.bGol, true); vis(ui.bMej, !!cercaM); }
+    }
     (function () { var it = ghost ? ghost.item : itemSel, co = it && !it.defensa ? COSTOS[it.id] : null, ok = true, t = '', k, iv = invL();
       if (modoCons && it) { if (it.defensa) { var n0 = stockDe(it.id); ok = n0 > 0; t = it.nombre.toUpperCase() + ' · TE QUEDAN ' + n0; } else if (co) { for (k in co) { var h = jug.pruebas ? co[k] : (iv[k] || 0); if (h < co[k]) ok = false; t += (t ? '   ' : '') + k.toUpperCase() + ' ' + h + ' / ' + co[k]; } if (jug.pruebas) t = 'MODO PRUEBAS · SIN COSTO'; } }
       ui.recur.textContent = modoCons && it ? t : ''; ui.recur.style.color = ok ? '#9dff9d' : '#ff6b6b'; ui.bCol.classList.toggle('rojo', !ok); })();
@@ -1308,7 +1371,7 @@ function muestra(x, z, tipo) {
     if (!manosPie) return; var pa = manosPie.pa, g = manosPie.u.group, ph = t * (correr ? 11 : 7), sw = Math.sin(ph) * mag, cw = Math.cos(ph) * mag, gk = golpeT > 0 ? golpePose(1 - golpeT / 0.45) : null;
     if (manosPrem && !sentado) {
       var pg = manosPrem.u.group, up0 = -ppit * 0.55, amp0 = correr ? 0.55 : 0.28, ab0 = Math.abs(sw) * 0.15 + (correr ? 0.6 : 0);
-      g.visible = false; pg.visible = true; pg.position.set(px, pyF + saltoY, pz); pg.rotation.set(0, pyaw + PI, 0);
+      g.visible = false; pg.visible = true; pg.position.set(px, pyF + saltoY + agY, pz); pg.rotation.set(0, pyaw + PI, 0);
       if (manosPrem.head) manosPrem.head.scale.copy(terceraP ? manosPrem.headS : manosPrem.headT);
       manosPrem.an.ajuste = terceraP ? null : function (P) {   // brazos "en guardia" siguiendo hacia dónde miras
         P.lean *= 0.25; P.hipTwist *= 0.25; P.spTwist *= 0.25; P.spRoll = 0; P.headP = 0; P.headY = 0;
@@ -1320,11 +1383,11 @@ function muestra(x, z, tipo) {
     }
     if (manosPrem) manosPrem.u.group.visible = false;
     if (terceraP) {   // 3.ª persona: el cuerpo entero con la animación normal (reposo / caminar / correr / saltar)
-      g.visible = true; pa.head.visible = true; g.position.set(px, pyF + saltoY, pz); g.rotation.set(0, pyaw + PI, 0); manosPie.tercera = true;
+      g.visible = true; pa.head.visible = true; g.position.set(px, pyF + saltoY + agY, pz); g.rotation.set(0, pyaw + PI, 0); manosPie.tercera = true;
       if (!manosPie.an && global.AnimHombre) { try { manosPie.an = global.AnimHombre.nuevo(global.AnimHombre.adaptar(manosPie.u)); manosPie.an.sinEmote = true; } catch (ea) { } }
       if (manosPie.an) { manosPie.an.update(dt, saltoY > 0.02 ? 'jump' : (mag > 0.15 ? (correr ? 'run' : 'walk') : 'idle'), 1); return; }
     } else if (manosPie.tercera) { manosPie.tercera = false; pa.head.visible = false; manosPie.body.rotation.set(0, 0, 0); manosPie.body.position.y = manosPie.by0; }
-    g.visible = true; g.position.set(px, pyF + saltoY, pz); g.rotation.set(0, pyaw + PI, 0);
+    g.visible = true; g.position.set(px, pyF + saltoY + agY, pz); g.rotation.set(0, pyaw + PI, 0);
     var amp = correr ? 0.55 : 0.28, up = -ppit * 0.55;
     pa.armR.rotation.set(-1.4 + up + cw * amp * 0.5, 0, 0.07); pa.forearmR.rotation.set(-0.25 - Math.abs(sw) * 0.15 - (correr ? 0.6 : 0), 0, 0);
     pa.armL.rotation.set((gk ? gk[0] : -1.4 - cw * amp * 0.5) + up, 0, -0.07); pa.forearmL.rotation.set(gk ? gk[1] : -0.25 - Math.abs(sw) * 0.15 - (correr ? 0.6 : 0), 0, 0);
@@ -1345,7 +1408,7 @@ function muestra(x, z, tipo) {
   function entrarPie() {
     aire = 100; nadando = false;
     quitarGhost(); modoBorrar = false; modoCons = false; modoPie = true; px = fx; pz = fz; if (Math.hypot(px, pz) > RADIO_BASE) { px = 0; pz = 160; } pyaw = yaw + PI; ppit = 0; sentado = null;
-    saltoY = 0; saltoV = 0; golpeT = 0; pyF = hT(px, pz); fallV = 0; cm.x = 1e9; crearManosPie(); crearPremiumPie(); if (manosPie) manosPie.u.group.visible = true; cam.fov = 75; cam.near = 0.05; cam.updateProjectionMatrix(); actualizarUI(); toast('A PIE · IZQUIERDA MUEVE · DERECHA MIRA', 2.4);
+    saltoY = 0; saltoV = 0; agach = false; agY = 0; golpeT = 0; pyF = hT(px, pz); fallV = 0; cm.x = 1e9; crearManosPie(); crearPremiumPie(); if (manosPie) manosPie.u.group.visible = true; cam.fov = 75; cam.near = 0.05; cam.updateProjectionMatrix(); actualizarUI(); toast('A PIE · IZQUIERDA MUEVE · DERECHA MIRA', 2.4);
   }
   function salirPie() {
     nadando = false; nUp = nDown = false; aire = 100; visAgua(false);
@@ -1511,7 +1574,8 @@ function muestra(x, z, tipo) {
       ui.mira.style.left = mxp + 'px'; ui.mira.style.top = myp + 'px';
       ui.est.textContent = 'Munición: ' + sentado.api.municion() + (sentado.api.recargando() ? ' · recargando…' : ''); return;
     }
-    var mag = Math.min(1, Math.hypot(ax, ay)), v = (correr ? 7.5 : 3.2) * (jetOn ? 2.2 : 1) * (nadando ? (correr ? 0.55 : 0.75) : 1) * mag, sn = Math.sin(pyaw), cs = Math.cos(pyaw);
+    agY += ((agach ? -0.5 : 0) - agY) * Math.min(1, dt * 10); if (agach && correr) { correr = false; ui.bCor.classList.remove('on'); }
+    var mag = Math.min(1, Math.hypot(ax, ay)), v = (agach ? 0.5 : 1) * (correr ? 7.5 : 3.2) * (jetOn ? 2.2 : 1) * (nadando ? (correr ? 0.55 : 0.75) : 1) * mag, sn = Math.sin(pyaw), cs = Math.cos(pyaw);
     var mvx = 0, mvz = 0; if (mag > 0.05) { mvx = (-sn * (-ay) + cs * ax) * v / mag * dt; mvz = (-cs * (-ay) - sn * ax) * v / mag * dt; }
     moverConColision(mvx, mvz, dt);
     nadando = !!(TER && !sentado && AGUA_Y - hT(px, pz) > 1.2);
@@ -1528,7 +1592,6 @@ function muestra(x, z, tipo) {
     cercaT = null; cercaG = null; cercaB = null; var cmN = null; cercaN = !!(naveBaja && naveY < 3 && !viajeFin && Math.hypot(px - naveX, pz - naveZ) < pad + 30);
     for (i = 0; i < colocadas.length; i++) {
       o = colocadas[i]; var dx = px - o.x, dz = pz - o.z, dd = Math.hypot(dx, dz) || 0.01;
-      if ((o.item.base || o.item.pared) && o.vz && (o.niv || 0) < 4 && !o.fin && dd < o.r + 2 && (!cmN || dd < cmN._dm)) { o._dm = dd; cmN = o; }
       if (o.mant && !o.fin && dd < o.r + 10 && !(cercaB && cercaB._d < dd)) { o._d = dd; cercaB = o; }
       if (o.item.defensa) { if (esMuro(o) && !o.fin && dd < 9 * K && saltoY < 3) { if (o.item.defensa === 'porton' && dd < 5.5 * K) cercaG = o; choqueDefensa(o, dx, dz); } continue; }
       if (o.item.arma && !o.fin && dd < 6.5) cercaT = o;
@@ -1536,7 +1599,7 @@ function muestra(x, z, tipo) {
       else if (o.item.arma && dd < 1.6) { px = o.x + dx / dd * 1.6; pz = o.z + dz / dd * 1.6; }
     }
     if (naveBaja && naveY < 8) { var dn = Math.hypot(px - naveX, pz - naveZ), ln = pad * 0.55; if (dn < ln) { px = naveX + (px - naveX) / (dn || 1) * ln; pz = naveZ + (pz - naveZ) / (dn || 1) * ln; } }
-    panelEdificio();
+    panelEdificio(); apuntaMej(dt); cmN = aimO;
     if (cmN !== cercaM) { cercaM = cmN; actualizarUI(); }
     if (!!(cercaT || cercaG || cercaB) !== !!ui._ct) { ui._ct = !!(cercaT || cercaG || cercaB); actualizarUI(); }
     jetOn = volar && jet > 0.01 && !sentado;
@@ -1547,9 +1610,9 @@ function muestra(x, z, tipo) {
     if (saltoV !== 0 || saltoY > 0) { saltoV -= 12 * dt; saltoY += saltoV * dt; if (saltoY <= 0) { saltoY = 0; saltoV = 0; } }
     if (golpeT > 0) golpeT -= dt; if (golpePend && golpeT < 0.26) { golpePend = false; golpearRocas(); } if (vidaJ < 100) vidaJ = Math.min(100, vidaJ + dt * 2);
     if (terceraP) {   // la cámara se aleja por detrás del soldado, siguiendo hacia dónde miras (sube y baja libremente)
-      var cp = Math.cos(ppit), D3 = 3.4, hx = px, hy = (manosPie ? manosPie.eye : 1.7) - 0.15 + pyF + saltoY, hz = pz;
+      var cp = Math.cos(ppit), D3 = 3.4, hx = px, hy = (manosPie ? manosPie.eye : 1.7) - 0.15 + pyF + saltoY + agY, hz = pz;
       cam.position.set(hx + Math.sin(pyaw) * cp * D3 + Math.cos(pyaw) * 0.45, Math.max(0.35, hy - Math.sin(ppit) * D3), hz + Math.cos(pyaw) * cp * D3 - Math.sin(pyaw) * 0.45);
-    } else cam.position.set(px - Math.sin(pyaw) * 0.1, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + Math.sin(t * (correr ? 11 : 7)) * 0.03 * mag, pz - Math.cos(pyaw) * 0.1);
+    } else cam.position.set(px - Math.sin(pyaw) * 0.1, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + agY + Math.sin(t * (correr ? 11 : 7)) * 0.03 * mag, pz - Math.cos(pyaw) * 0.1);
     cam.rotation.set(ppit, pyaw, 0, 'YXZ'); visAgua(!!TER && cam.position.y < AGUA_Y + olaH(cam.position.x, cam.position.z, aguaT)); animarManos(t, dt, mag);
     if (ui.est.textContent.indexOf('Munición') === 0) ui.est.textContent = '';
   }
