@@ -35,6 +35,10 @@
     { id: 'pared_ventana', visor: 'pared_ventana', pared: 'r', nombre: 'Pared con ventana', archivoV: 'juego/objetos/paredes_1.js', desc: 'Igual que la pared, con ventanas.', esc: 1 },
     { id: 'pared_curva', visor: 'pared_curva', pared: 'c', nombre: 'Pared curva', archivoV: 'juego/objetos/paredes_1.js', desc: 'Sigue el borde de la base curva.', esc: 1 },
     { id: 'pared_curva_ventana', visor: 'pared_curva_ventana', pared: 'c', nombre: 'Pared curva con ventana', archivoV: 'juego/objetos/paredes_1.js', desc: 'Pared curva con ventanas.', esc: 1 },
+    { id: 'generador', visor: 'generador', maq: true, nombre: 'Generador', archivoV: 'juego/objetos/generador_1.js', desc: 'Generador a combustible. GOLPEAR cerca lo enciende o apaga.', esc: 1, dim: [1.0, 0.55] },
+    { id: 'generador_drop', visor: 'generador_drop', maq: true, nombre: 'Generador nuevo', archivoV: 'juego/objetos/generador_drop.js', desc: 'Generador de 8 kW. GOLPEAR cerca lo enciende o apaga.', esc: 1, dim: [1.1, 0.65] },
+    { id: 'bidon', visor: 'bidon', maq: true, nombre: 'Bidón de combustible', archivoV: 'juego/objetos/bidon.js', desc: 'Bidón. GOLPEAR cerca lo vierte.', esc: 1, dim: [0.2, 0.15] },
+    { id: 'dron', nombre: 'Dron de farmeo', archivoV: 'juego/objetos/dron_farmeo.js', fn: 'createDronFarmeo', mpu: 1, desc: 'Cuadricóptero de recolección (por ahora posado; luego vuela y recolecta).', esc: 1 },
     { id: 'astillero', nombre: 'Astillero planetario', archivo: 'astillero_planetario.js', fn: 'createAstillero', desc: 'Construye naves en el suelo.' }
   ];
   /* [color del suelo, cielo, estilo de suelo, color del mar (si tiene océano), color del sol] */
@@ -238,7 +242,13 @@ function muestra(x, z, tipo) {
   }
   function golpearRocas() {   // el golpe del jugador: desde los ojos hacia donde mira
     if (!TER || !E.Rocas) return; var cp = Math.cos(ppit), o = new THREE.Vector3(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY, pz), d = new THREE.Vector3(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp);
-    E.Rocas.golpear(o, d);
+    if (E.Rocas.golpear(o, d)) return; golpearMaquina(d);
+  }
+  function golpearMaquina(d) {   // GOLPEAR cerca de un generador o bidón: lo enciende / apaga / vierte
+    var i, o, dx, dz, dd, dot, best = null, bd = 4;
+    for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (!o.vz || !o.item.maq) continue; dx = o.x - px; dz = o.z - pz; dd = Math.hypot(dx, dz); if (dd > bd) continue;
+      dot = (dx * d.x + dz * d.z) / (dd * Math.hypot(d.x, d.z) || 1); if (dot < 0.5 && dd > 1.5) continue; bd = dd; best = o; }
+    if (best && best.vz.userData.golpear) { try { best.vz.userData.golpear(); toast(best.item.nombre.toUpperCase(), 1.2); } catch (e) { } }
   }
   function limpiarTerreno() {
     var k; for (k in tilesMesh) { if (TERG) TERG.remove(tilesMesh[k]); } tilesMesh = {};
@@ -518,9 +528,10 @@ function muestra(x, z, tipo) {
     });
   }
   /* ---- EQUIPO EN LA MANO (etapa 2): armas y herramientas del visor, cargadas bajo demanda y reutilizadas (se crean una sola vez) ---- */
-  var EQ = { lista: ['ak', 'thompson', 'pico_pro', 'pico_metal', 'pico_piedra', 'hacha_pro', 'hacha_sierra', 'hacha_piedra'], i: -1, o: null, mano: null, arma: false, cache: {}, ok: false, carg: false };
-  var EQ_ARCH = ['juego/objetos/ak_3.js', 'juego/objetos/thompson_2.js', 'juego/objetos/hachas.js', 'juego/objetos/picos.js'];
-  var EQ_LARGO = { pico_piedra: 0.9, pico_metal: 0.9, pico_pro: 0.9, hacha_piedra: 0.75, hacha_sierra: 0.75, hacha_pro: 0.75 };   // metros reales (medidos con Box3)
+  var EQ = { lista: ['ak', 'thompson', 'pico_pro', 'pico_metal', 'pico_piedra', 'hacha_pro', 'hacha_sierra', 'hacha_piedra', 'pala_pro', 'pala_madera', 'rastrillo_pro', 'rastrillo_madera', 'cana_pro', 'cana_madera'], i: -1, o: null, mano: null, arma: false, cache: {}, ok: false, carg: false };
+  var EQ_ARCH = ['juego/objetos/ak_3.js', 'juego/objetos/thompson_2.js', 'juego/objetos/hachas.js', 'juego/objetos/picos.js', 'juego/objetos/palas.js', 'juego/objetos/rastrillos.js', 'juego/objetos/canas.js'];
+  var EQ_LARGO = { pico_piedra: 0.9, pico_metal: 0.9, pico_pro: 0.9, hacha_piedra: 0.75, hacha_sierra: 0.75, hacha_pro: 0.75 };
+  var EQ_ESCF = { pala_madera: 1, pala_pro: 1, rastrillo_madera: 1, rastrillo_pro: 1, cana_madera: 0.75, cana_pro: 0.75 };   // ya vienen en metros (la caña lleva el sedal colgando: no se mide con Box3)   // metros reales (medidos con Box3)
   var EQ_ESC_ARMA = 0.63;
   function eqCargar(fin) {
     if (EQ.ok) return fin(); if (EQ.carg) return; EQ.carg = true; toast('PREPARANDO EQUIPO…', 2.5);
@@ -538,6 +549,7 @@ function muestra(x, z, tipo) {
     var o = EQ.cache[id]; if (o) return o;
     o = EQ.cache[id] = E.Graficos.crear(id); var u = o.userData, m0 = u.herramienta || u.pico;
     if (u.apretar) { m0.scale.setScalar(EQ_ESC_ARMA); if (u.efectos) u.efectos.scale.setScalar(EQ_ESC_ARMA); }
+    else if (EQ_ESCF[id]) m0.scale.setScalar(EQ_ESCF[id]);
     else { var bx = new THREE.Box3().setFromObject(m0), sz = bx.getSize(new THREE.Vector3()), L = Math.max(sz.x, sz.y, sz.z) || 1; m0.scale.setScalar((EQ_LARGO[id] || 0.9) / L); }
     return o;
   }
@@ -659,6 +671,11 @@ function muestra(x, z, tipo) {
       cargando = item.nombre; if (ui) ui.est.textContent = 'Preparando ' + item.nombre + '…';
       return E.Graficos.cargar([item.archivoV], function () { cargando = ''; ok(E.Graficos.tiene(item.visor)); });
     }
+    if (item.archivoV && !item.visor) {
+      if (typeof global[item.fn] === 'function') return ok(true);
+      cargando = item.nombre; if (ui) ui.est.textContent = 'Preparando ' + item.nombre + '…';
+      return E.Graficos.cargar([item.archivoV], function () { cargando = ''; ok(typeof global[item.fn] === 'function'); });
+    }
     function listo() { return typeof global[item.fn] === 'function' && (!item.req || typeof global[item.req] === 'function'); }
     if (listo()) return ok(true);
     cargando = item.nombre; if (ui) ui.est.textContent = 'Descargando ' + item.nombre + '…';
@@ -683,12 +700,13 @@ function muestra(x, z, tipo) {
     if (q) {
       o.ed = v.userData.enganches.map(function (e) { return { x: e.x, z: e.z, ang: Math.atan2(e.nx, e.nz), len: 3 }; });
       o.inr = q === 't' ? 0.866 : 1.5; o.r = q === 't' ? 1.73 : 2.12; o.hw = o.hd = q === 't' ? 1.26 : 1.5;
-    } else { o.r = item.pared === 'c' ? 2.1 : 1.6; o.hw = item.pared === 'c' ? 1.5 : 1.5; o.hd = item.pared === 'c' ? 1.5 : 0.2; }
+    } else if (item.maq) { o.hw = item.dim[0]; o.hd = item.dim[1]; o.r = Math.hypot(o.hw, o.hd); }
+    else { o.r = item.pared === 'c' ? 2.1 : 1.6; o.hw = item.pared === 'c' ? 1.5 : 1.5; o.hd = item.pared === 'c' ? 1.5 : 0.2; }
     return o;
   }
   function instanciar(item) {   // modelo en metros, apoyado en el suelo, con su radio de huella
     if (item.visor) { try { return instanciarVisor(item); } catch (ev) { if (global.console) console.error(ev); return null; } }
-    var api = null; try { api = global[item.fn](THREE, { accent: jug.acento }); } catch (e) { if (global.console) console.error(e); }
+    var api = null; try { api = global[item.fn](THREE, { accent: jug.acento, metersPerUnit: item.mpu }); } catch (e) { if (global.console) console.error(e); }
     if (!api || !api.group) return null;
     if (/^pista/.test(item.id) && api.demo === true && typeof api.setState === 'function') { try { api.setState('working'); } catch (e) { } }   // sin nave de demostración aterrizando
     var esc4 = item.esc || 4, w = new THREE.Group(); if (item.escY) w.scale.set(esc4, item.escY, esc4); else w.scale.setScalar(esc4); w.add(api.group); w.updateMatrixWorld(true);
@@ -829,7 +847,7 @@ function muestra(x, z, tipo) {
   }
   /* ---- costos de construcción y mantenimiento ---- */
   var N1 = { piedra: 60, hierro: 20, cobre: 10 }, N2 = { piedra: 150, hierro: 60, cobre: 30, titanio: 10, piezas: 10 }, N3 = { piedra: 400, hierro: 150, cobre: 80, titanio: 40, oro: 10, piezas: 30 };
-  var COSTOS = { base_c: { piedra: 2 }, base_t: { piedra: 1 }, base_q: { piedra: 2 }, pared: { piedra: 2 }, pared_ventana: { piedra: 2 }, pared_curva: { piedra: 3 }, pared_curva_ventana: { piedra: 3 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
+  var COSTOS = { base_c: { piedra: 2 }, base_t: { piedra: 1 }, base_q: { piedra: 2 }, pared: { piedra: 2 }, pared_ventana: { piedra: 2 }, pared_curva: { piedra: 3 }, pared_curva_ventana: { piedra: 3 }, generador: { hierro: 20, cobre: 10, piezas: 2 }, generador_drop: { hierro: 30, cobre: 15, piezas: 4 }, bidon: { hierro: 4 }, dron: { hierro: 15, cobre: 10, piezas: 3 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
   var COSTO_NIV = [null, { piedra: 4 }, { piedra: 8 }, { hierro: 10, piedra: 4 }, { titanio: 6, hierro: 10 }], NOM_NIV = ['Madera fina', 'Tablas', 'Piedra', 'Metal', 'Nave espacial'];   // mejorar una base o pared al nivel 1..4
   var DIA = 86400, REGEN = 100 / DIA, DECAY = 100 / (3 * DIA), MAX_OFFLINE = 48 * 3600 * 1000, DIAS_BODEGA = 14;
   /* barra rápida (como en los juegos de supervivencia) y mochila: lo que compraste (muros, portones, torretas…) y tus recursos */
@@ -866,7 +884,7 @@ function muestra(x, z, tipo) {
   function invL() { return leer('inv', {}) || {}; }
   function alcanza(c) { if (!c || jug.pruebas) return true; var iv = invL(), k; for (k in c) if ((iv[k] || 0) < c[k]) return false; return true; }
   function gastar(c, f) { if (!c || jug.pruebas) return; var iv = invL(), k; for (k in c) iv[k] = Math.max(0, (iv[k] || 0) + (f || -1) * c[k]); guardar('inv', iv); }
-  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^(base_|pared)/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
+  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^(base_|pared|generador|bidon|dron)/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
   function iniMant(o) { o.mant = mantDe(o.item.id); if (o.mant) { if (o.vida == null) o.vida = 100; if (!o.bod) o.bod = {}; o.tm = o.tm || Date.now(); } }
   function tickMant(o, ahora) {
     var m = o.mant; if (!m || o.fin) return; var dt = (ahora - o.tm) / 1000; if (dt <= 0) return; o.tm = ahora;
@@ -1040,7 +1058,7 @@ function muestra(x, z, tipo) {
   }
   function borrarEn(px, py) {
     var o = estructuraEn(px, py); if (!o) return;
-    sc.remove(o.g); colocadas.splice(colocadas.indexOf(o), 1); if (o.item.defensa) { stockMas(o.item.id, 1); huerfanas(); actualizarPilares(); } else if (o.item.pared) { huerfanasPared(); if (COSTOS[o.item.id] && !jug.pruebas) { var rp = {}, kp; for (kp in COSTOS[o.item.id]) rp[kp] = Math.floor(COSTOS[o.item.id][kp] / 2); gastar(rp, 1); } } else if (o.item.base) { huerfanasBase(); if (COSTOS[o.item.id] && !jug.pruebas) { var rb = {}, kb; for (kb in COSTOS[o.item.id]) rb[kb] = Math.floor(COSTOS[o.item.id][kb] / 2); gastar(rb, 1); } } else if (COSTOS[o.item.id] && !jug.pruebas) { var rf = {}, kk; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); toast('RECUPERAS LA MITAD DE LOS MATERIALES', 1.6); } guardarBase(); toast('DEMOLIDO: ' + o.item.nombre.toUpperCase(), 1.4); actualizarUI();
+    sc.remove(o.g); colocadas.splice(colocadas.indexOf(o), 1); if (o.vz && o.vz.userData.destruir) { try { o.vz.userData.destruir(); } catch (e) { } } if (o.item.defensa) { stockMas(o.item.id, 1); huerfanas(); actualizarPilares(); } else if (o.item.pared) { huerfanasPared(); if (COSTOS[o.item.id] && !jug.pruebas) { var rp = {}, kp; for (kp in COSTOS[o.item.id]) rp[kp] = Math.floor(COSTOS[o.item.id][kp] / 2); gastar(rp, 1); } } else if (o.item.base) { huerfanasBase(); if (COSTOS[o.item.id] && !jug.pruebas) { var rb = {}, kb; for (kb in COSTOS[o.item.id]) rb[kb] = Math.floor(COSTOS[o.item.id][kb] / 2); gastar(rb, 1); } } else if (COSTOS[o.item.id] && !jug.pruebas) { var rf = {}, kk; for (kk in COSTOS[o.item.id]) rf[kk] = Math.floor(COSTOS[o.item.id][kk] / 2); gastar(rf, 1); toast('RECUPERAS LA MITAD DE LOS MATERIALES', 1.6); } guardarBase(); toast('DEMOLIDO: ' + o.item.nombre.toUpperCase(), 1.4); actualizarUI();
   }
 
   /* ---- interfaz ---- */
