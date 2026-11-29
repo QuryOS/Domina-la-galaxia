@@ -258,13 +258,14 @@ function muestra(x, z, tipo) {
     var k, txt = []; for (k in rocaAv.tot) txt.push('+' + rocaAv.tot[k] + ' ' + (E.Iconos.RES[k] ? E.Iconos.RES[k].n : k)); rocaAv.tot = {}; if (txt.length) toast(txt.join('   '), 1.6);
   }
   function apuntaMej(dt) {   // la base o pared que está bajo la mira (+): solo esa se puede mejorar
-    aimT -= dt; if (aimT > 0) return; aimT = 0.12;
+    aimT -= dt; if (aimT > 0) return; aimT = 0.2;
     if (!modoPie || sentado) { aimO = null; return; }
     var cp = Math.cos(ppit), i, o, h, bd = 8, best = null;
     RAYM = RAYM || new THREE.Raycaster(); RAYM.near = 0; RAYM.far = 8;
     RAYM.set(new THREE.Vector3(px, (manosPie ? manosPie.eye : 1.7) + pyF + saltoY + agY, pz), new THREE.Vector3(-Math.sin(pyaw) * cp, Math.sin(ppit), -Math.cos(pyaw) * cp));
     for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (!esPieza(o.item) || !o.vz || o.fin || (o.niv || 0) >= maxNiv(o)) continue;
       if (Math.hypot(o.x - px, o.z - pz) > o.r + 9) continue;
+      if (Math.abs((o.x - RAYM.ray.origin.x) * RAYM.ray.direction.z - (o.z - RAYM.ray.origin.z) * RAYM.ray.direction.x) / (Math.hypot(RAYM.ray.direction.x, RAYM.ray.direction.z) || 1) > o.r + 0.3 && Math.hypot(RAYM.ray.direction.x, RAYM.ray.direction.z) > 0.2) continue;
       h = RAYM.intersectObject(o.g, true); if (h.length && h[0].distance < bd) { bd = h[0].distance; best = o; } }
     if (best !== aimO) { aimO = best; cercaM = best; actualizarUI(); }
   }
@@ -723,8 +724,8 @@ function muestra(x, z, tipo) {
   function instanciarVisor(item) {   // bases y paredes de bases_1.js / paredes_1.js: 1 unidad = 1 m; el pie del objeto queda en el suelo (g.y)
     var v = E.Graficos.crear(item.visor), w = new THREE.Group(), raiz = new THREE.Group(), q = item.base || item.piso || item.techo, o;
     v.position.set(0, 0.575, 0); w.add(v); raiz.add(w); sc.add(raiz);
-    var api = { group: w, visor: v, topY: item.base ? 0.5 : item.piso ? 0.2 : item.techo ? 1.6 : 3, shape: item.base ? (q === 't' ? 'triangle' : q === 'q' ? 'curve' : 'square') : null, setGhost: function (on, ok) { ghostVisor(v, on, ok); }, update: function (t) {
-      if (Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > 60) return; var d = Math.min(0.1, t - (api._t || t)); api._t = t; try { v.userData.animar(t, d); } catch (e) { } } };
+    var api = { group: w, visor: v, topY: item.base ? 0.5 : item.piso ? 0.2 : item.techo ? 1.6 : 3, shape: (item.base || item.piso) ? (q === 't' ? 'triangle' : q === 'q' ? 'curve' : 'square') : null, setGhost: function (on, ok) { ghostVisor(v, on, ok); }, update: function (t) {
+      if (Math.hypot(o.x - cam.position.x, o.z - cam.position.z) > (esPieza(item) ? 30 : 60)) return; var d = Math.min(0.1, t - (api._t || t)); api._t = t; try { v.userData.animar(t, d); } catch (e) { } } };
     o = { item: item, api: api, g: raiz, vz: v, niv: 0, r: 2.1, hw: 1.5, hd: 1.5, ed: null, inr: 0, top: item.base ? 0.5 : item.piso ? 0.2 : item.techo ? 1.6 : 3 };
     if (q) {
       o.ed = (v.userData.enganches || []).map(function (e) { return { x: e.x, z: e.z, ang: Math.atan2(e.nx, e.nz), len: 3 }; });
@@ -1516,7 +1517,11 @@ function muestra(x, z, tipo) {
   }
   function cajasDe(o) {
     if (o._cj) return o._cj; var lst = []; o.g.updateMatrixWorld(true);
-    if (o.item.base && o.api && o.api.shape) {   // las bases chocan con UN bloque exacto (su forma), no con cientos de piedritas
+    if (o.api && (o.item.id === 'pared' || o.item.id === 'pared_ventana')) {   // pared recta cerrada: un bloque exacto de 3 x 3 x 0.3 (rápido)
+      var gw = new THREE.BoxGeometry(3.02, 3, 0.34); gw.translate(0, 1.5, 0); var pw = new THREE.Mesh(gw, new THREE.MeshBasicMaterial()); pw.visible = false; pw.name = 'colision_pared'; o.api.group.add(pw); o.g.updateMatrixWorld(true);
+      o._cj = [{ m: pw, b: new THREE.Box3().setFromObject(pw) }]; return o._cj;
+    }
+    if ((o.item.base || (o.item.piso && !/^marco/.test(o.item.id))) && o.api && o.api.shape) {   // las bases y pisos chocan con UN bloque exacto (su forma), no con cientos de piedritas
       var Sd = 3.03, TP = o.api.topY || 0.8, geo, bx;   // un pelín más grande: así las bases vecinas se solapan y no queda rendija por la que caer
       if (o.api.shape === 'triangle') { var Rr = 3.04 / Math.sqrt(3), sh = new THREE.Shape(); sh.moveTo(0, -Rr); sh.lineTo(1.52, Rr / 2); sh.lineTo(-1.52, Rr / 2); geo = new THREE.ExtrudeGeometry(sh, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
       else if (o.api.shape === 'curve') { var shc = new THREE.Shape(), ic, fc; shc.moveTo(1.52, 1.5); shc.lineTo(-1.52, 1.5); shc.lineTo(-1.52, -1.52); for (ic = 0; ic <= 18; ic++) { fc = (1 - ic / 18) * Math.PI / 2; shc.lineTo(-1.5 + Math.cos(fc) * 3.04, -(-1.5 + Math.sin(fc) * 3.04)); } geo = new THREE.ExtrudeGeometry(shc, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
@@ -1525,7 +1530,8 @@ function muestra(x, z, tipo) {
       bx = new THREE.Box3().setFromObject(px0); o._cj = [{ m: px0, b: bx }]; return o._cj;
     }
     o.g.traverse(function (m) {
-      if (!m.isMesh || !m.geometry || !m.visible || !solida(m)) return;
+      if (!m.isMesh || !m.geometry || !m.visible || !solida(m)) return; for (var an = m.parent; an && an !== o.g; an = an.parent) if (!an.visible) return;   // nada de mallas escondidas (niveles que no se ven)
+      
       var b = new THREE.Box3().setFromObject(m); if (!isFinite(b.min.x) || !isFinite(b.max.x)) return;
       if (Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) < 0.4) return; lst.push({ m: m, b: b });
     });
@@ -1536,7 +1542,7 @@ function muestra(x, z, tipo) {
     var lst = [], i, j, o, cj, c, now = Date.now();
     for (i = 0; i < colocadas.length; i++) {
       o = colocadas[i]; if (o.item.defensa || o.item.arma || (o.fin && o.fin > now && !o.item.base) || Math.hypot(x - o.x, z - o.z) > o.r + 40) continue;
-      cj = cajasDe(o); for (j = 0; j < cj.length; j++) { c = cj[j].b; if (c.max.x < x - 16 || c.min.x > x + 16 || c.max.z < z - 16 || c.min.z > z + 16) continue; lst.push(cj[j].m); }
+      cj = cajasDe(o); for (j = 0; j < cj.length; j++) { c = cj[j].b; if (c.max.x < x - 10 || c.min.x > x + 10 || c.max.z < z - 10 || c.min.z > z + 10) continue; lst.push(cj[j].m); }
     }
     cm.x = x; cm.z = z; cm.list = lst; cm.n = colocadas.length; return lst;
   }
@@ -1557,16 +1563,26 @@ function muestra(x, z, tipo) {
     return rayoH(x, y, z, mx / L, mz / L, L + 0.5, cand) ? [0, 0] : [mx, mz];
   }
   function sueloEn(x, z, y, cand) {   // altura del suelo bajo (x, z): la primera cara que mira hacia arriba
-    var i, hits, n; o3.set(x, y + STEP + 0.2, z); d3.set(0, -1, 0); rc.set(o3, d3); rc.near = 0; rc.far = STEP + 0.2 + 120; hits = rc.intersectObjects(cand, false);
+    var i, hits, n; o3.set(x, y + STEP + 0.2, z); d3.set(0, -1, 0); rc.set(o3, d3); rc.near = 0; rc.far = STEP + 0.2 + 60; hits = rc.intersectObjects(cand, false);
     for (i = 0; i < hits.length; i++) { n = normalMundo(hits[i], null); if (!n || n.y > 0.35) return { y: hits[i].point.y, bloq: hits[i].point.y > y + STEP }; }
     return { y: hT(x, z), bloq: false };
   }
+  var supAire = null, colT = 0;
+  function techoCol() {   // la cabeza choca con un piso o techo al subir (salto o jetpack)
+    if (!rc || !cm.list || !cm.list.length) return;
+    o3.set(px, pyF + saltoY + 1.3, pz); d3.set(0, 1, 0); rc.set(o3, d3); rc.near = 0; rc.far = 1.0; var hs = rc.intersectObjects(cm.list, false), i, n;
+    for (i = 0; i < hs.length; i++) { n = normalMundo(hs[i], null); if (n && n.y < -0.35) { saltoV = Math.min(saltoV, 0); saltoY = Math.min(saltoY, Math.max(0, hs[i].point.y - 1.85 - pyF)); return; } }
+  }
   function moverConColision(mx, mz, dt) {
+    supAire = null; if (!mx && !mz && saltoY <= 0.02 && !fallV) { colT += dt; if (colT < 0.3) return; } colT = 0;
     if (TER && E.Rocas) { var rr = E.Rocas.empujar(px, pz, mx, mz); if (rr) { mx = rr[0]; mz = rr[1]; } }   // las rocas son sólidas
     var cand = null; try { if (!rc) { rc = new THREE.Raycaster(); o3 = new THREE.Vector3(); d3 = new THREE.Vector3(); } cand = candidatos(px, pz); } catch (e) { cand = null; }
     if (TER && AGUA_Y - hT(px + mx, pz + mz) > 1.2) { px += mx; pz += mz; return; }   // agua profunda: se nada (la altura la lleva actualizarPie)
     if (!cand || !cand.length) { px += mx; pz += mz; var tg = hT(px, pz); if (pyF > tg + 0.02) { fallV = Math.min(fallV + 25 * dt, 40); pyF = Math.max(tg, pyF - fallV * dt); } else { pyF += Math.min(tg - pyF, 14 * dt + 0.02); fallV = 0; } return; }
     try {
+      if (saltoY > 0.02) {   // en el aire: las paredes y los suelos cuentan a la altura de tus pies, no del suelo de donde saltaste
+        var fy = pyF + saltoY, ra = pared(px, fy, pz, mx, mz, cand); px += ra[0]; pz += ra[1]; supAire = sueloEn(px, pz, fy + 0.1 - STEP, cand).y; return;
+      }
       var r = pared(px, pyF, pz, mx, mz, cand), nx = px + r[0], nz = pz + r[1], sf = sueloEn(nx, nz, pyF, cand);
       if (sf.bloq) { var sx = sueloEn(nx, pz, pyF, cand), sz = sueloEn(px, nz, pyF, cand); if (!sx.bloq && Math.abs(r[0]) > 1e-4) { nz = pz; sf = sx; } else if (!sz.bloq && Math.abs(r[1]) > 1e-4) { nx = px; sf = sz; } else { nx = px; nz = pz; sf = sueloEn(px, pz, pyF, cand); } }
       px = nx; pz = nz;
@@ -1608,7 +1624,7 @@ function muestra(x, z, tipo) {
     for (i = 0; i < colocadas.length; i++) {
       o = colocadas[i]; if (o === sentado) continue;
       dx = o.x - cx; dz = o.z - cz; dd = Math.sqrt(dx * dx + dz * dz) || 1;
-      k = dd > o.r * 2 + 1500 ? 8 : (dd > o.r * 1.2 && (dx * camFx + dz * camFz) < -0.25 * dd) ? 4 : 2;   // lejos o a tu espalda: se actualiza menos
+      k = dd > o.r * 2 + 1500 ? 8 : (dd > o.r * 1.2 && (dx * camFx + dz * camFz) < -0.25 * dd) ? 4 : esPieza(o.item) ? 4 : 2;   // lejos o a tu espalda: se actualiza menos
       if ((frN + i) % k === 0 && !o._ob) { try { o.api.update(t); } catch (e2) { } }
       if (frN % 6 === (i % 6) && !o.item.arma && !(o.fin && o.fin > ahora)) {   // LOD de piezas pequeñas
         L = lodDe(o);
@@ -1662,7 +1678,7 @@ function muestra(x, z, tipo) {
       if (o.mant && !o.fin && dd < o.r + 10 && !(cercaB && cercaB._d < dd)) { o._d = dd; cercaB = o; }
       if (o.item.defensa) { if (esMuro(o) && !o.fin && dd < 9 * K && saltoY < 3) { if (o.item.defensa === 'porton' && dd < 5.5 * K) cercaG = o; choqueDefensa(o, dx, dz); } continue; }
       if (o.item.arma && !o.fin && dd < 6.5) cercaT = o;
-      if (!o.item.plano && (o.item.arma || !cajasDe(o).length) && saltoY < 3) { var lim = o.r * 0.85 + 0.6; if (dd < lim) { px = o.x + dx / dd * lim; pz = o.z + dz / dd * lim; } }
+      if (!o.item.plano && !esPieza(o.item) && (o.item.arma || !cajasDe(o).length) && saltoY < 3) { var lim = o.r * 0.85 + 0.6; if (dd < lim) { px = o.x + dx / dd * lim; pz = o.z + dz / dd * lim; } }
       else if (o.item.arma && dd < 1.6) { px = o.x + dx / dd * 1.6; pz = o.z + dz / dd * 1.6; }
     }
     if (naveBaja && naveY < 8) { var dn = Math.hypot(px - naveX, pz - naveZ), ln = pad * 0.55; if (dn < ln) { px = naveX + (px - naveX) / (dn || 1) * ln; pz = naveZ + (pz - naveZ) / (dn || 1) * ln; } }
@@ -1674,7 +1690,9 @@ function muestra(x, z, tipo) {
     else if (saltoY <= 0.01) jet = Math.min(1, jet + 0.45 * dt);
     ui.bVol.style.background = 'linear-gradient(to top,rgba(0,200,255,.75) ' + Math.round(jet * 100) + '%,rgba(20,30,50,.6) ' + Math.round(jet * 100) + '%)';
     if (manosPie) { var fl = manosPie.llamas; if (fl) { fl[0].visible = fl[1].visible = jetOn; if (jetOn) { var fs = 0.8 + Math.random() * 0.5; fl[0].scale.set(1, fs, 1); fl[1].scale.set(1, fs, 1); } } }
+    if ((saltoV > 0 || jetOn) && saltoY > 0) techoCol();
     if (saltoV !== 0 || saltoY > 0) { saltoV -= 12 * dt; saltoY += saltoV * dt; if (saltoY <= 0) { saltoY = 0; saltoV = 0; } }
+    if (saltoY > 0 && saltoV <= 0 && supAire != null && supAire > pyF + 0.02 && pyF + saltoY <= supAire + 0.03) { pyF = supAire; saltoY = 0; saltoV = 0; fallV = 0; }   // aterrizas sobre un piso o una base
     if (golpeT > 0) golpeT -= dt; if (golpePend && golpeT < 0.26) { golpePend = false; golpearRocas(); } if (vidaJ < 100) vidaJ = Math.min(100, vidaJ + dt * 2);
     if (terceraP) {   // la cámara se aleja por detrás del soldado, siguiendo hacia dónde miras (sube y baja libremente)
       var cp = Math.cos(ppit), D3 = 3.4, hx = px, hy = (manosPie ? manosPie.eye : 1.7) - 0.15 + pyF + saltoY + agY, hz = pz;
