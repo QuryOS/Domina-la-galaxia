@@ -531,8 +531,8 @@ function muestra(x, z, tipo) {
     if (EQ.mano && EQ.mano.parent) EQ.mano.parent.remove(EQ.mano); if (u.efectos && u.efectos.parent) u.efectos.parent.remove(u.efectos);
     EQ.o = null; EQ.mano = null; EQ.arma = false;
   }
-  var EQ_V1 = null, EQ_V2 = null, EQ_POSE = { x: -0.5, y: PI / 2, px: 0.3, py: -0.36, pz: -0.72 };   // herramienta: mango arriba y hacia delante, la cabeza apunta adonde golpeas
-  var EQ_AG = { arma: { d: [0.0, -0.06, 0.0], i: [0.5, -0.05, 0.0] }, herr: { d: [0, 0.1, 0], i: [0, 0.36, 0] } };   // dónde agarra cada mano (en metros, en el sistema del objeto)
+  var EQ_V1 = null, EQ_V2 = null, EQ_POSE = { x: 0.12, y: PI / 2, px: 0.26, py: -0.62, pz: -0.58 };   // herramienta: mango arriba y hacia delante, la cabeza apunta adonde golpeas
+  var EQ_AG = { arma: { d: [0.0, -0.02, 0.0], i: [0.36, 0.03, 0.0] }, herr: { d: [0, 0.06, 0], i: [0, 0.3, 0] } }, EQ_ADEL = 0.4;   // EQ_ADEL: cuánto se adelanta el cuerpo para que los brazos (55 cm) lleguen   // dónde agarra cada mano (en metros, en el sistema del objeto)
   function eqObj(id) {   // crea el objeto una sola vez (es lo lento: texturas por código) y lo deja a su tamaño real
     var o = EQ.cache[id]; if (o) return o;
     o = EQ.cache[id] = E.Graficos.crear(id); var u = o.userData, m0 = u.herramienta || u.pico;
@@ -544,7 +544,7 @@ function muestra(x, z, tipo) {
     eqQuitar(); if (!id) return; var o = eqObj(id), u = o.userData, mano = u.herramienta || u.pico; if (!cam.parent) sc.add(cam);
     cam.add(mano);
     if (u.apretar) {   // arma: el cañón apunta hacia delante; casquillos, balas y cargador caen sobre el suelo del planeta (Y es "arriba")
-      mano.position.set(0.22, -0.23, -0.62); mano.rotation.set(0, PI / 2, 0);
+      mano.position.set(0.2, -0.26, -0.5); mano.rotation.set(0, PI / 2, 0);
       if (u.efectos) { sc.add(u.efectos); u.efectos.position.set(0, 0, 0); }
       u.verContador = false; u.velocidadBala = 30; u.alcanceBala = 60;
     } else { mano.position.set(EQ_POSE.px, EQ_POSE.py, EQ_POSE.pz); mano.rotation.set(EQ_POSE.x, EQ_POSE.y, 0); }
@@ -559,7 +559,7 @@ function muestra(x, z, tipo) {
   function eqManos(m, arma) {   // las dos manos del soldado (sus brazos con IK) agarran el arma o el mango
     var g = manosPie.u.group, pa = manosPie.pa, ag = arma ? EQ_AG.arma : EQ_AG.herr, sc0 = m.scale.x || 1;
     EQ_V1 = EQ_V1 || new THREE.Vector3(); EQ_V2 = EQ_V2 || new THREE.Vector3();
-    g.visible = true; g.position.set(px, pyF + saltoY, pz); g.rotation.set(0, pyaw + PI, 0);
+    g.visible = true; g.position.set(px - Math.sin(pyaw) * EQ_ADEL, pyF + saltoY, pz - Math.cos(pyaw) * EQ_ADEL); g.rotation.set(0, pyaw + PI, 0);
     if (manosPie.tercera) { manosPie.tercera = false; pa.head.visible = false; manosPie.body.rotation.set(0, 0, 0); manosPie.body.position.y = manosPie.by0; }
     g.updateMatrixWorld(true); cam.updateMatrixWorld(true); m.updateMatrixWorld(true);
     EQ_V1.set(ag.d[0], ag.d[1] / (arma ? 1 : sc0), ag.d[2]); m.localToWorld(EQ_V1);
@@ -571,7 +571,7 @@ function muestra(x, z, tipo) {
     m.visible = ve;
     if (u.animar) u.animar(t, dt);
     if (EQ.arma) { var e = u.efectos; u.suelo = (hT(px, pz) - (e ? e.position.y : 0)) / EQ_ESC_ARMA; }
-    else if (golpeT > 0) { var k = 1 - golpeT / 0.45, s = Math.sin(PI * Math.min(1, k)); m.rotation.set(EQ_POSE.x - 1.35 * s, EQ_POSE.y, 0); m.position.set(EQ_POSE.px, EQ_POSE.py + 0.1 * s, EQ_POSE.pz - 0.12 * s); }
+    else if (golpeT > 0) { var k = 1 - golpeT / 0.45, s = Math.sin(PI * Math.min(1, k)); m.rotation.set(EQ_POSE.x - 1.5 * s, EQ_POSE.y, 0); m.position.set(EQ_POSE.px, EQ_POSE.py + 0.08 * s, EQ_POSE.pz - 0.1 * s); }
     else { m.rotation.set(EQ_POSE.x, EQ_POSE.y, 0); m.position.set(EQ_POSE.px, EQ_POSE.py, EQ_POSE.pz); }
     if (ve && manosPie) { if (manosPrem) manosPrem.u.group.visible = false; try { eqManos(m, EQ.arma); } catch (ei) { manosPie.u.group.visible = false; } }
   }
@@ -1480,7 +1480,7 @@ function muestra(x, z, tipo) {
       var vj = d.viaje || leer('viaje', null); viajeFin = (vj && (d.viaje || vj.key === pl.key) && vj.fin > Date.now()) ? vj.fin : 0; if (nave) nave.visible = !viajeFin;
       mostrarCapas(['planeta']); construirUI(); naveBaja = false; actualizarUI(); camara(); redimensionar5(E.ancho, E.alto);
       toast(viajeFin ? 'TELETRANSPORTE A ' + pl.nombre.toUpperCase() + ' · TU NAVE LLEGA EN ' + tiempoViaje() : 'ATERRIZASTE EN ' + pl.nombre.toUpperCase(), 3);
-      cargarBase(); try { pruebaEtapa1(); } catch (ep) { if (global.console) console.error(ep); }
+      cargarBase();
     },
     salir: function () {
       quitarPrueba(); eqQuitar(); EQ.i = -1; if (ui && ui.bEq) ui.bEq.textContent = 'EQUIPO: MANOS'; try { E.renderer.toneMappingExposure = 1.1; } catch (ex) { }
