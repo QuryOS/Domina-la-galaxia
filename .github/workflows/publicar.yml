@@ -29,6 +29,15 @@ jobs:
               git rm -q --cached "$z" || true
               rm -f "$z"
             done
+            if [ -f borrar.txt ]; then
+              echo "Borrando archivos de borrar.txt"
+              while IFS= read -r f || [ -n "$f" ]; do
+                f="${f%$'\r'}"
+                case "$f" in ""|\#*|*..*|/*|.github*|.git/*) continue;; esac
+                case "$f" in juego/*|edificios/*|personajes/*|naves/*|motores/*) git rm -q -f --ignore-unmatch -- "$f" || true; rm -f -- "$f";; esac
+              done < borrar.txt
+              git rm -q -f --ignore-unmatch -- borrar.txt || true; rm -f borrar.txt
+            fi
             git config user.name "github-actions"
             git config user.email "actions@users.noreply.github.com"
             git add -A
