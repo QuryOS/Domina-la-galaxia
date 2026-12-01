@@ -441,12 +441,13 @@ function muestra(x, z, tipo) {
     var key = colocadas.length + ':' + ((px / 10) | 0) + ':' + ((pz / 10) | 0); if (key === hierbaKey) return; hierbaKey = key;
     if (!hMat) { hMat = new THREE.Matrix4(); hQ = new THREE.Quaternion(); hE = new THREE.Euler(); hV = new THREE.Vector3(); hS = new THREE.Vector3(); }
     var C = 0.85, RAD = 27, ci = Math.round(px / C), cj = Math.round(pz / C), R2 = Math.ceil(RAD / C), n = 0, max = hierba.instanceMatrix.count, di, dj, x, z, r, bi, h, o, sk, c = new THREE.Color(), i, gi, gj, esc, bloq;
+    var bl = [], ro, dxb, dzb, rb; for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; ro = (o.r || 6) + 2 + RAD; if (Math.abs(o.x - px) < ro && Math.abs(o.z - pz) < ro) bl.push(o); }   // solo lo que queda cerca (antes se recorrían todas las piezas por cada brizna)
     for (dj = -R2; dj <= R2; dj++) for (di = -R2; di <= R2; di++) {
       if (n >= max - 2) break; gi = ci + di; gj = cj + dj; r = Math.hypot(gi * C - px, gj * C - pz); if (r > RAD) continue;
       for (sk = 0; sk < 2; sk++) {
         x = (gi + hash2(gi, gj, 11 + sk)) * C; z = (gj + hash2(gi, gj, 21 + sk)) * C; bi = bioAt(x, z); if (bi !== 0 && bi !== 2) continue;
         h = hT(x, z); if (h < AGUA_Y + 0.8) continue;
-        bloq = false; for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (Math.hypot(o.x - x, o.z - z) < (o.r || 6) + 2) { bloq = true; break; } } if (bloq) continue;
+        bloq = false; for (i = 0; i < bl.length; i++) { o = bl[i]; dxb = o.x - x; dzb = o.z - z; rb = (o.r || 6) + 2; if (dxb * dxb + dzb * dzb < rb * rb) { bloq = true; break; } } if (bloq) continue;
         esc = (0.85 + hash2(gi, gj, 31 + sk) * 0.9) * (1 - Math.pow(r / RAD, 3)); hE.set(0, hash2(gi, gj, 41 + sk) * 6.28, 0); hQ.setFromEuler(hE);
         hMat.compose(hV.set(x, h, z), hQ, hS.set(esc, esc * (0.8 + hash2(gi, gj, 51) * 0.6), esc)); hierba.setMatrixAt(n, hMat);
         c.copy(hierba._c1).lerp(hierba._c2, hash2(gi, gj, 61 + sk)); if (hash2(gi, gj, 71) > 0.8) c.lerp(hierba._cs, 0.7); c.multiplyScalar(bi === 2 ? 0.75 : 1);
@@ -549,7 +550,7 @@ function muestra(x, z, tipo) {
     a = v.dot(rr); b = v.dot(uu); v.addScaledVector(rr, Math.round(a / tex) * tex - a).addScaledVector(uu, Math.round(b / tex) * tex - b);
     if (GFX.on) { luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300); }
     r.shadowMap.autoUpdate = false;
-    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; sombrear(); } if (e > 0.02 && (++GFX.n % 6 === 0)) r.shadowMap.needsUpdate = true; }
+    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; var sg = sc.children.length + ':' + colocadas.length; if (sg !== GFX.sg || ((GFX.t5 = (GFX.t5 || 0) + 1) % 8 === 0)) { GFX.sg = sg; sombrear(); } } if (e > 0.02 && (++GFX.n % 6 === 0)) r.shadowMap.needsUpdate = true; }
     // nitidez automática: baja la resolución si los fps caen y la sube si sobran
     if (dt < 0.25) { GFX.at += dt; GFX.an++; if (GFX.at >= 1.5) {
       var fps = GFX.an / GFX.at, mx = Math.min(global.devicePixelRatio || 1, E.CALIDAD[q].dpr), cur = E.dprAuto || mx, n = cur; GFX.at = 0; GFX.an = 0; GFX.ini += 1.5;
@@ -1198,7 +1199,7 @@ function muestra(x, z, tipo) {
     tb('▲', 'tu', function (v) { tIy = v; }); tb('◀', 'tl', function (v) { tIx = v; }); tb('▶', 'tr', function (v) { tIx = -v; }); tb('▼', 'td', function (v) { tIy = -v; });
     ui.sb = el('div', 'jn-pl-sb', L); ui.sk = el('div', 'jn-pl-sk', L); ui.mira = el('div', 'jn-pl-mira', L, '+'); ui.izq = izq;
     ui.panel = el('div', 'jn-pmenu jn-pl-panel', L, ''); var cab = el('div', 'jn-pl-cab', ui.panel); el('b', '', cab, 'TIENDA'); var x = el('button', 'jn-mapa-x', ui.panel, '✕'); x.onclick = function () { ui.panel.classList.remove('on'); if (!ghost && !itemSel) modoCons = false; actualizarUI(); };
-    ui.lstCat = el('div', 'jn-fl-lista', ui.panel);
+    ui.lstCat = el('div', 'jn-fl-lista', ui.panel); var tmv = 0; ui.lstCat.addEventListener('scroll', function () { clearTimeout(tmv); tmv = setTimeout(function () { verMinis(ui.lstCat); }, 120); });
     ui.moch = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.rec = el('div', 'jn-pmenu jn-moch jn-pl-mant', L, ''); ui.mant = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, ''); ui.perro = el('div', 'jn-pmenu jn-pl-panel jn-pl-mant', L, '');
     [['p_tienda', ui.bTienda], ['p_agachar', ui.bAg], ['p_cons', ui.bCons], ['p_col', ui.bCol], ['p_rot', ui.bRot], ['p_can', ui.bCan], ['p_demoler', ui.bBor], ['p_nave', ui.bNave], ['p_despegar', ui.bDes], ['p_pie', ui.bPie], ['p_correr', ui.bCor], ['p_usar', ui.bUsar], ['p_saltar', ui.bSal], ['p_golpe', ui.bGol], ['p_volar', ui.bVol], ['p_disparar', ui.bFue], ['p_torreta', ui.tor], ['p_zoom', ui.izq], ['p_recargar', ui.bRec], ['p_sen', ui.bSen], ['p_edif', ui.bEdif], ['p_bucear', ui.bBuc], ['p_perro', ui.bPerro], ['p_moch', ui.bMoch], ['p_mej', ui.bMej], ['p_salc', ui.bSalC], ['p_ter', ui.bTer]].forEach(function (q) { if (q[1]) q[1].setAttribute('data-ctl', q[0]); });
     E.aplicarLayout(L);
@@ -1211,7 +1212,7 @@ function muestra(x, z, tipo) {
       var q = colaMini.shift(); if (!q) { miniOn = false; return; }
       asegurar(q[0], function (ok) {
         var url = ''; if (ok) url = E.Iconos.miniatura(q[0].id, function () { if (q[0].visor) return E.Graficos.crear(q[0].visor); var api = global[q[0].fn](THREE, { accent: jug.acento }); if (/^pista/.test(q[0].id) && api.demo === true && api.setState) { try { api.setState('working'); } catch (e) { } } return api.group; }, 168);
-        try { q[1](url); } catch (e2) { } setTimeout(sig, 30);
+        try { q[1](url); } catch (e2) { } setTimeout(sig, 100);
       });
     })();
   }
@@ -1234,7 +1235,7 @@ function muestra(x, z, tipo) {
   function posPared(cx, cz) {
     var G = ghost, v = G.vz, u = v.userData, curva = G.item.pared === 'c', best = null, bd = 1e9, i, j, b, k, h, p, d;
     PRX = PRX || new THREE.Object3D();
-    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin) continue; if (curva && formaDe(b) !== 'q') continue;
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || !cercaGh(b)) continue; if (curva && formaDe(b) !== 'q') continue;
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       for (j = 0; j < (curva ? 1 : b.ed.length); j++) {
         if (!u.ponerSobre(PRX, j)) continue; var X = v.position.x, Z = v.position.z, Y = v.position.y - 0.575, R = v.rotation.y;
@@ -1251,6 +1252,7 @@ function muestra(x, z, tipo) {
       if (b !== o && b.item.pared === o.item.pared && Math.hypot(b.x - o.x, b.z - o.z) < 0.3 && Math.abs(b.g.position.y + altP(b.item) - y) < 0.2) return true; }
     return false;
   }
+  function cercaGh(b) { var cx = modoPie ? px : fx, cz = modoPie ? pz : fz, R = modoPie ? 14 : 30; return Math.abs(b.x - cx) <= R && Math.abs(b.z - cz) <= R; }   // solo se prueban los soportes cercanos (antes, todos, en cada cuadro)
   var RO = null, RD = null;
   function rayoMira() {   // el rayo de la mira (+): sale de tus ojos hacia donde miras
     RO = RO || new THREE.Vector3(); RD = RD || new THREE.Vector3(); var cp = Math.cos(ppit);
@@ -1271,14 +1273,14 @@ function muestra(x, z, tipo) {
   function posPiso(cx, cz) {   // un piso va sobre las paredes de una base (o piso) de su misma forma, o pegado a otro piso a su altura
     var G = ghost, v = G.vz, u = v.userData, q = G.item.piso, best = null, bd = 1e9, i, j, k, b, T0, mt, n, X, Z, Y, R, d, occ, ar, e, e0, th, p, nx, nz;
     PRX = PRX || new THREE.Object3D();
-    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q) continue;
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q || !cercaGh(b)) continue;
       T0 = topDe(b); mt = muroTop(b, T0); if (mt == null) continue; n = Math.max(1, Math.round((mt - T0) / 3));
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       if (!u.ponerSobre(PRX, n)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
       occ = false; for (k = 0; k < colocadas.length; k++) if (colocadas[k].item.piso && Math.hypot(colocadas[k].x - X, colocadas[k].z - Z) < 0.5 && Math.abs(colocadas[k].g.position.y - Y) < 0.2) { occ = true; break; }
       if (occ) continue; d = dMira(X, Y + 0.1, Z, cx, cz); if (d < limMira() && d < bd) { bd = d; best = { x: X, y: Y, z: Z, r: R }; } }
     if (G.ed && G.ed.length) { e0 = G.ed[rotI % G.ed.length];
-      for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!b.item.piso || b.fin || !b.ed) continue; ar = aristasDe(b);
+      for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!b.item.piso || b.fin || !b.ed || !cercaGh(b)) continue; ar = aristasDe(b);
         for (j = 0; j < ar.length; j++) { e = ar[j]; th = e.ang + Math.PI - e0.ang; p = rotPt(th, e0.x, e0.z); nx = e.x - p[0]; nz = e.z - p[1]; Y = b.g.position.y; occ = false;
           for (k = 0; k < colocadas.length; k++) if (colocadas[k].item.piso && Math.abs(colocadas[k].g.position.y - Y) < 0.2 && Math.hypot(colocadas[k].x - nx, colocadas[k].z - nz) < 0.8 * (colocadas[k].inr + G.inr)) { occ = true; break; }
           if (occ) continue; d = dMira(nx, Y + 0.1, nz, cx, cz) + 0.6; if (d < limMira() && d < bd) { bd = d; best = { x: nx, y: Y, z: nz, r: th }; } } } }
@@ -1289,7 +1291,7 @@ function muestra(x, z, tipo) {
   function posTecho(cx, cz) {   // un techo cubre una base o piso de su misma forma que ya tenga paredes; ROTAR cambia el lado del alero
     var G = ghost, v = G.vz, u = v.userData, q = G.item.techo, best = null, bd = 1e9, i, k, b, T0, mt, n, X, Z, Y, R, d, occ, lado;
     PRX = PRX || new THREE.Object3D();
-    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q) continue;
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q || !cercaGh(b)) continue;
       T0 = topDe(b); mt = muroTop(b, T0); if (mt == null) continue; n = Math.max(1, Math.round((mt - T0) / 3)); lado = b.ed && b.ed.length ? rotI % b.ed.length : 0;
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       if (!u.ponerSobre(PRX, lado, n)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
@@ -1302,7 +1304,7 @@ function muestra(x, z, tipo) {
   function posEscalera(cx, cz) {   // la escalera va dentro de una base o piso de su misma forma; ROTAR cambia el lado por donde se empieza a subir
     var G = ghost, v = G.vz, u = v.userData, q = G.item.escalera, best = null, bd = 1e9, i, k, b, X, Z, Y, R, d, occ, lado;
     PRX = PRX || new THREE.Object3D();
-    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q) continue;
+    for (i = 0; i < colocadas.length; i++) { b = colocadas[i]; if (!(b.item.base || b.item.piso) || b.fin || formaDe(b) !== q || !cercaGh(b)) continue;
       lado = q === 'c' && b.ed && b.ed.length ? rotI % b.ed.length : 0;
       PRX.position.set(b.x, b.g.position.y + 0.575, b.z); PRX.rotation.y = b.rot || 0; PRX.userData = b.vz.userData;
       if (!u.ponerSobre(PRX, lado)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
@@ -1315,7 +1317,7 @@ function muestra(x, z, tipo) {
   function posPuerta(cx, cz) {   // la puerta abatible va dentro de una pared que ya tenga su marco (ponerEn comprueba que sea el marco correcto)
     var G = ghost, v = G.vz, u = v.userData, best = null, bd = 1e9, i, k, w, X, Z, Y, R, d, occ;
     PRX = PRX || new THREE.Object3D();
-    for (i = 0; i < colocadas.length; i++) { w = colocadas[i]; if (!w.item.pared || w.fin || !w.vz) continue;
+    for (i = 0; i < colocadas.length; i++) { w = colocadas[i]; if (!w.item.pared || w.fin || !w.vz || !cercaGh(w)) continue;
       PRX.position.set(w.g.position.x, w.g.position.y + 0.575, w.g.position.z); PRX.rotation.y = w.g.rotation.y; PRX.userData = w.vz.userData;
       if (!u.ponerEn(PRX)) continue; X = v.position.x; Z = v.position.z; Y = v.position.y - 0.575; R = v.rotation.y; v.position.set(0, 0.575, 0); v.rotation.set(0, 0, 0);
       occ = false; for (k = 0; k < colocadas.length; k++) if (colocadas[k].item.abat && Math.hypot(colocadas[k].x - X, colocadas[k].z - Z) < 0.4 && Math.abs(colocadas[k].g.position.y - Y) < 0.3) { occ = true; break; }
@@ -1347,6 +1349,11 @@ function muestra(x, z, tipo) {
   function catDe(it) { return (esPieza(it) || it.defensa) ? 'c' : (it.maq || it.id === 'dron') ? 'i' : 'e'; }
   var TABS = [['c', 'CONSTRUCCIÓN'], ['e', 'EDIFICACIONES'], ['i', 'INTERIORES'], ['h', 'HERRAMIENTAS']];
   var NOTA_CAT = { c: 'Bases y paredes (5 niveles: madera, tablas, piedra, metal y nave) y defensas. Las bases y paredes solo se colocan a pie.', e: 'Edificios y edificaciones.', i: 'Generadores, bidones, drones y otras cosas para tus bases.', h: 'Fabrica herramientas mejores. Quedan en tu mochila para ponerlas en la barra.' };
+  function verMinis(L) {   // las miniaturas se generan solo para las tarjetas que se ven (generarlas todas de golpe trababa el deslizar)
+    var p = L._pend, i, r, lr; if (!p) return; lr = L.getBoundingClientRect();
+    p.forEach(function (q) { if (q.ok || !q.c.isConnected) return; r = q.c.getBoundingClientRect(); if (r.bottom < lr.top - 150 || r.top > lr.bottom + 300) return; q.ok = true;
+      miniDe(q.it, function (url) { if (url && q.im && q.im.parentNode) { var im = new Image(); im.src = url; im.className = 'jn-cuad-img'; q.im.insertBefore(im, q.im.firstChild); var w = q.im.querySelector('.jn-cuad-cargando'); if (w) w.remove(); } }); });
+  }
   function pintarCatalogo() {
     var L = ui.lstCat, sy = L.scrollTop; L.innerHTML = '';
     var tb = el('div', 'jn-tabs', L); TABS.forEach(function (t) { var b = el('button', 'jn-btn' + (catModo === t[0] ? ' on' : ''), tb, t[1]); b.onclick = function () { catModo = t[0]; pintarCatalogo(); }; });
@@ -1365,16 +1372,17 @@ function muestra(x, z, tipo) {
       });
       L.scrollTop = sy; return;
     }
+    var pend = []; L._pend = pend;
     CATALOGO.forEach(function (it) {
       if (it.oculto || catDe(it) !== catModo) return;
       var c = E.Iconos.cuadro(g, { html: '<span class="jn-cuad-cargando">…</span>', titulo: it.nombre, sub: it.desc }), im = c.querySelector('.jn-cuad-im');
-      miniDe(it, function (url) { if (url && im && im.parentNode) { var i = new Image(); i.src = url; i.className = 'jn-cuad-img'; im.insertBefore(i, im.firstChild); var w = im.querySelector('.jn-cuad-cargando'); if (w) w.remove(); } });
+      pend.push({ c: c, it: it, im: im, ok: false });
       var b;
       if (it.defensa) { var n = stockDe(it.id); el('div', 'jn-chips', c, '<span>Ya comprado: ' + n + '</span>'); b = el('button', 'jn-btn', c, n > 0 ? 'COLOCAR (' + n + ')' : 'CÓMPRALO EN UNA ESTACIÓN'); b.disabled = n <= 0; }
       else { var co = COSTOS[it.id]; if (co) chipsCosto(c, co); b = el('button', 'jn-btn', c, alcanza(co) ? 'CONSTRUIR' : 'FALTAN MATERIALES'); b.disabled = !alcanza(co); }
       b.onclick = function () { if (modoPie) eqElegir(-1); modoCons = true; elegir(it); };
     });
-    L.scrollTop = sy;
+    L.scrollTop = sy; verMinis(L);
   }
   /* ---- mantenimiento: cada edificio tiene vida y una bodega de piedra/hierro que se gasta poco a poco ---- */
   var mantO = null, tMant = 0, tGuardar = 0;
@@ -1692,6 +1700,7 @@ function muestra(x, z, tipo) {
       dx = o.x - cx; dz = o.z - cz; dd = Math.sqrt(dx * dx + dz * dz) || 1;
       k = dd > o.r * 2 + 1500 ? 8 : (dd > o.r * 1.2 && (dx * camFx + dz * camFz) < -0.25 * dd) ? 4 : esPieza(o.item) ? 4 : 2;   // lejos o a tu espalda: se actualiza menos
       if ((frN + i) % k === 0 && !o._ob) { try { o.api.update(t); } catch (e2) { } }
+      if (frN % 6 === (i % 6) && (esPieza(o.item) || o.item.maq)) { var lj = dd > 170; if (o.g.visible === lj) o.g.visible = !lj; }   // piezas muy lejanas: ni se dibujan
       if (frN % 6 === (i % 6) && !o.item.arma && !(o.fin && o.fin > ahora)) {   // LOD de piezas pequeñas
         L = lodDe(o);
         for (j = 0; j < L.length; j++) {
@@ -1841,7 +1850,7 @@ function muestra(x, z, tipo) {
       try { actualizarCielo(dt, t); } catch (ec) { if (global.console && !CIE.err) { CIE.err = 1; console.error(ec); } }
       try { if (E.Graficos) E.Graficos.animar(t, dt); eqActualizar(t, dt); } catch (ea) { if (global.console && !EQ.err) { EQ.err = 1; console.error(ea); } }
       try { actualizarGraficos(dt); } catch (eg2) { if (global.console && !GFX.err) { GFX.err = 1; console.error(eg2); } }
-      E.renderer.shadowMap.enabled = GFX.on; E.renderer.render(sc, cam); E.renderer.shadowMap.enabled = false;
+      if (!(ui.panel && ui.panel.classList.contains('on'))) { E.renderer.shadowMap.enabled = GFX.on; E.renderer.render(sc, cam); E.renderer.shadowMap.enabled = false; }   // con la tienda abierta no se dibuja el mundo (se desliza fluido)
     }
   };
 })(window);

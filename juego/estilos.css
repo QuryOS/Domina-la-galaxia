@@ -345,3 +345,5 @@
 /* a pie: solo los botones y casillas reciben toques; el resto de la pantalla gira la cámara (derecha) o mueve (izquierda) */
 .jn-pl-barra,.jn-hot,.jn-pl-izq,.jn-pl-mira,.jn-pl-tit,.jn-pl-est,.jn-toast,.jn-aire,.jn-pl-sb,.jn-pl-sk{pointer-events:none!important}
 .jn-pl-barra .jn-btn,.jn-hot-s,.jn-pl-izq .jn-ico{pointer-events:auto!important}
+.jn-fl-lista{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;overflow-anchor:none;touch-action:pan-y}
+.jn-grid-cat{contain:layout}
