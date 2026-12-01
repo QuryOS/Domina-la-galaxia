@@ -526,9 +526,17 @@ function muestra(x, z, tipo) {
         if (!o.isMesh || o._sh) return; o._sh = 1;
         var m = Array.isArray(o.material) ? o.material[0] : o.material;
         if (!m || m.transparent || m.isShaderMaterial || m.isMeshBasicMaterial) return;
-        o.receiveShadow = true; if (o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 0.35) return; }   // los detalles pequeños no proyectan sombra (ahorra mucho)
+        o.receiveShadow = true; if (o.geometry) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius < 0.35) { o.castShadow = false; return; } }   // los detalles pequeños no proyectan sombra (ahorra mucho)
         o.castShadow = true;
       });
+    }
+  }
+  function limitarSombras() {   // solo las piezas cercanas proyectan sombra (la sombra del sol solo cubre ~40 m: lo demás es trabajo tirado)
+    var i, o, c, lim = GFX.R + 6, lim2 = lim * lim, px0 = modoPie ? px : fx, pz0 = modoPie ? pz : fz, dx, dz;
+    for (i = 0; i < colocadas.length; i++) {
+      o = colocadas[i]; if (!o.g || !(esPieza(o.item) || o.item.maq)) continue;
+      dx = o.x - px0; dz = o.z - pz0; c = (dx * dx + dz * dz) < lim2;
+      if (o._cs !== c) { o._cs = c; o.g.traverse(function (m) { if (m.isMesh && m._sh) { if (m._cs0 === undefined) m._cs0 = m.castShadow; m.castShadow = c && m._cs0; } }); }
     }
   }
   function actualizarGraficos(dt) {
@@ -550,12 +558,13 @@ function muestra(x, z, tipo) {
     a = v.dot(rr); b = v.dot(uu); v.addScaledVector(rr, Math.round(a / tex) * tex - a).addScaledVector(uu, Math.round(b / tex) * tex - b);
     if (GFX.on) { luzSol.target.position.copy(v); luzSol.position.copy(v).addScaledVector(s, 300); }
     r.shadowMap.autoUpdate = false;
-    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; var sg = sc.children.length + ':' + colocadas.length; if (sg !== GFX.sg || ((GFX.t5 = (GFX.t5 || 0) + 1) % 8 === 0)) { GFX.sg = sg; sombrear(); } } if (e > 0.02 && (++GFX.n % 6 === 0)) r.shadowMap.needsUpdate = true; }
+    if (GFX.on) { GFX.sw -= dt; if (GFX.sw <= 0) { GFX.sw = 1; var sg = sc.children.length + ':' + colocadas.length; if (sg !== GFX.sg || ((GFX.t5 = (GFX.t5 || 0) + 1) % 8 === 0)) { GFX.sg = sg; sombrear(); } } if (e > 0.02 && (++GFX.n % 6 === 0)) { if (GFX.n % 12 === 0) limitarSombras(); r.shadowMap.needsUpdate = true; } }
     // nitidez automática: baja la resolución si los fps caen y la sube si sobran
     if (dt < 0.25) { GFX.at += dt; GFX.an++; if (GFX.at >= 1.5) {
       var fps = GFX.an / GFX.at, mx = Math.min(global.devicePixelRatio || 1, E.CALIDAD[q].dpr), cur = E.dprAuto || mx, n = cur; GFX.at = 0; GFX.an = 0; GFX.ini += 1.5;
       if (GFX.ini > 25) {
         if (fps < 38 && cur > 0.8) { n = Math.max(0.8, cur - 0.2); GFX.buenos = 0; } else if (fps > 56 && cur < mx && ++GFX.buenos >= 4) { n = Math.min(mx, cur + 0.1); GFX.buenos = 0; }
+        if (fps < 30 && cur <= 0.81 && GFX.on) { GFX.mal = (GFX.mal || 0) + 1; if (GFX.mal >= 2) { GFX.on = false; luzSol.castShadow = false; toast('SOMBRAS DESACTIVADAS PARA GANAR FLUIDEZ', 3); } } else GFX.mal = 0;
         if (Math.abs(n - cur) > 0.01) { E.dprAuto = n; r.setPixelRatio(n); r.setSize(E.ancho, E.alto, false); }
       }
     } }
