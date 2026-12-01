@@ -58,6 +58,9 @@
     { id: 'ab_puerta_dos', visor: 'puerta_dos_hojas', abat: 1, nombre: 'Puerta de dos hojas', archivoV: 'juego/objetos/abatibles.js', desc: 'Dos hojas para el marco de puerta.', esc: 1 },
     { id: 'ab_puerta_curva_dos', visor: 'puerta_curva_dos_hojas', abat: 1, nombre: 'Puerta curva de dos hojas', archivoV: 'juego/objetos/abatibles.js', desc: 'Dos hojas para el marco de puerta curvo.', esc: 1 },
     { id: 'ab_porton', visor: 'porton', abat: 1, nombre: 'Portón abatible', archivoV: 'juego/objetos/abatibles.js', desc: 'Va en el marco de pared de 3 palos.', esc: 1 },
+    { id: 'escotilla_c', visor: 'escotilla_cuadrada', piso: 'c', escotilla: 1, nombre: 'Escotilla cuadrada', archivoV: 'juego/objetos/escotillas_1.js', desc: 'Piso con hueco y tapa. GOLPEAR cerca la abre; abierta despliega la escalera y la subes caminando hacia ella. Nivel 5: ascensor.', esc: 1 },
+    { id: 'escotilla_t', visor: 'escotilla_triangulo', piso: 't', escotilla: 1, nombre: 'Escotilla triangular', archivoV: 'juego/objetos/escotillas_1.js', desc: 'Piso triangular con hueco y tapa.', esc: 1 },
+    { id: 'escotilla_q', visor: 'escotilla_curva', piso: 'q', escotilla: 1, nombre: 'Escotilla curva', archivoV: 'juego/objetos/escotillas_1.js', desc: 'Piso curvo con hueco y tapa.', esc: 1 },
     { id: 'generador', visor: 'generador', maq: true, nombre: 'Generador', archivoV: 'juego/objetos/generador_1.js', desc: 'Generador a combustible. GOLPEAR cerca lo enciende o apaga.', esc: 1, dim: [1.0, 0.55] },
     { id: 'generador_drop', visor: 'generador_drop', maq: true, nombre: 'Generador nuevo', archivoV: 'juego/objetos/generador_drop.js', desc: 'Generador de 8 kW. GOLPEAR cerca lo enciende o apaga.', esc: 1, dim: [1.1, 0.65] },
     { id: 'bidon', visor: 'bidon', maq: true, nombre: 'Bidón de combustible', archivoV: 'juego/objetos/bidon.js', desc: 'Bidón. GOLPEAR cerca lo vierte.', esc: 1, dim: [0.2, 0.15] },
@@ -891,7 +894,7 @@ function muestra(x, z, tipo) {
   }
   /* ---- costos de construcción y mantenimiento ---- */
   var N1 = { piedra: 60, hierro: 20, cobre: 10 }, N2 = { piedra: 150, hierro: 60, cobre: 30, titanio: 10, piezas: 10 }, N3 = { piedra: 400, hierro: 150, cobre: 80, titanio: 40, oro: 10, piezas: 30 };
-  var COSTOS = { base_c: { piedra: 2 }, base_t: { piedra: 1 }, base_q: { piedra: 2 }, pared: { piedra: 2 }, pared_ventana: { piedra: 2 }, pared_curva: { piedra: 3 }, pared_curva_ventana: { piedra: 3 }, pared_puerta: { piedra: 3 }, pared_curva_puerta: { piedra: 4 }, pared_doble: { piedra: 5 }, pared_curva_doble: { piedra: 6 }, marco_pared: { piedra: 1 }, marco_suelo_triangulo: { piedra: 1 }, marco_suelo_curvo: { piedra: 2 }, piso_cuadrado: { piedra: 2 }, piso_triangulo: { piedra: 1 }, piso_curvo: { piedra: 2 }, techo_cuadrado: { piedra: 3 }, techo_triangulo: { piedra: 2 }, techo_curvo: { piedra: 3 }, pared_media: { piedra: 1 }, pared_curva_media: { piedra: 2 }, marco_suelo_cuadrado: { piedra: 1 }, escalera_z: { piedra: 4 }, escalera_curva: { piedra: 5 }, ab_puerta: { piedra: 2 }, ab_puerta_curva: { piedra: 3 }, ab_puerta_dos: { piedra: 3 }, ab_puerta_curva_dos: { piedra: 4 }, ab_porton: { piedra: 5 }, generador: { hierro: 20, cobre: 10, piezas: 2 }, generador_drop: { hierro: 30, cobre: 15, piezas: 4 }, bidon: { hierro: 4 }, dron: { hierro: 15, cobre: 10, piezas: 3 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
+  var COSTOS = { base_c: { piedra: 2 }, base_t: { piedra: 1 }, base_q: { piedra: 2 }, pared: { piedra: 2 }, pared_ventana: { piedra: 2 }, pared_curva: { piedra: 3 }, pared_curva_ventana: { piedra: 3 }, pared_puerta: { piedra: 3 }, pared_curva_puerta: { piedra: 4 }, pared_doble: { piedra: 5 }, pared_curva_doble: { piedra: 6 }, marco_pared: { piedra: 1 }, marco_suelo_triangulo: { piedra: 1 }, marco_suelo_curvo: { piedra: 2 }, piso_cuadrado: { piedra: 2 }, piso_triangulo: { piedra: 1 }, piso_curvo: { piedra: 2 }, techo_cuadrado: { piedra: 3 }, techo_triangulo: { piedra: 2 }, techo_curvo: { piedra: 3 }, pared_media: { piedra: 1 }, pared_curva_media: { piedra: 2 }, marco_suelo_cuadrado: { piedra: 1 }, escalera_z: { piedra: 4 }, escalera_curva: { piedra: 5 }, ab_puerta: { piedra: 2 }, ab_puerta_curva: { piedra: 3 }, ab_puerta_dos: { piedra: 3 }, ab_puerta_curva_dos: { piedra: 4 }, ab_porton: { piedra: 5 }, escotilla_c: { piedra: 3 }, escotilla_t: { piedra: 2 }, escotilla_q: { piedra: 3 }, generador: { hierro: 20, cobre: 10, piezas: 2 }, generador_drop: { hierro: 30, cobre: 15, piezas: 4 }, bidon: { hierro: 4 }, dron: { hierro: 15, cobre: 10, piezas: 3 }, com1: N1, inv1: N1, pista1: N1, taller1: N1, torreta: { hierro: 20, cobre: 10 }, com2: N2, inv2: N2, pista2: N2, taller2: N2, extr_min: N2, extr_pet: N2, planta: N2, refineria: N2, com3: N3, complejo: N3, ciudad: N3, astillero: N3 };
   var COSTO_NIV = [null, { piedra: 4 }, { piedra: 8 }, { hierro: 10, piedra: 4 }, { titanio: 6, hierro: 10 }], NOM_NIV = ['Madera fina', 'Tablas', 'Piedra', 'Metal', 'Nave espacial'];   // mejorar una base o pared al nivel 1..4
   var DIA = 86400, REGEN = 100 / DIA, DECAY = 100 / (3 * DIA), MAX_OFFLINE = 48 * 3600 * 1000, DIAS_BODEGA = 14;
   /* barra rápida (como en los juegos de supervivencia) y mochila: lo que compraste (muros, portones, torretas…) y tus recursos */
@@ -954,7 +957,7 @@ function muestra(x, z, tipo) {
   function invL() { return leer('inv', {}) || {}; }
   function alcanza(c) { if (!c || jug.pruebas) return true; var iv = invL(), k; for (k in c) if ((iv[k] || 0) < c[k]) return false; return true; }
   function gastar(c, f) { if (!c || jug.pruebas) return; var iv = invL(), k; for (k in c) iv[k] = Math.max(0, (iv[k] || 0) + (f || -1) * c[k]); guardar('inv', iv); }
-  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^(base_|pared|marco|piso|techo|escalera|ab_|generador|bidon|dron)/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
+  function mantDe(id) { var c = COSTOS[id], m = {}, k, h = false; if (!c || /^(base_|pared|marco|piso|techo|escalera|ab_|escotilla|generador|bidon|dron)/.test(id)) return null; ['piedra', 'hierro'].forEach(function (k2) { if (c[k2]) { m[k2] = Math.max(1, Math.ceil(c[k2] * 0.1)); h = true; } }); return h ? m : null; }   // por día: 10 % del costo en piedra y hierro
   function iniMant(o) { o.mant = mantDe(o.item.id); if (o.mant) { if (o.vida == null) o.vida = 100; if (!o.bod) o.bod = {}; o.tm = o.tm || Date.now(); } }
   function tickMant(o, ahora) {
     var m = o.mant; if (!m || o.fin) return; var dt = (ahora - o.tm) / 1000; if (dt <= 0) return; o.tm = ahora;
@@ -1572,7 +1575,7 @@ function muestra(x, z, tipo) {
       var gw = new THREE.BoxGeometry(3.02, 3, 0.34); gw.translate(0, 1.5, 0); var pw = new THREE.Mesh(gw, new THREE.MeshBasicMaterial()); pw.visible = false; pw.name = 'colision_pared'; o.api.group.add(pw); o.g.updateMatrixWorld(true);
       o._cj = [{ m: pw, b: new THREE.Box3().setFromObject(pw) }]; return o._cj;
     }
-    if ((o.item.base || (o.item.piso && !/^marco/.test(o.item.id))) && o.api && o.api.shape) {   // las bases y pisos chocan con UN bloque exacto (su forma), no con cientos de piedritas
+    if ((o.item.base || (o.item.piso && !o.item.escotilla && !/^marco/.test(o.item.id))) && o.api && o.api.shape) {   // las bases y pisos chocan con UN bloque exacto (su forma), no con cientos de piedritas
       var Sd = 3.03, TP = o.api.topY || 0.8, geo, bx;   // un pelín más grande: así las bases vecinas se solapan y no queda rendija por la que caer
       if (o.api.shape === 'triangle') { var Rr = 3.04 / Math.sqrt(3), sh = new THREE.Shape(); sh.moveTo(0, -Rr); sh.lineTo(1.52, Rr / 2); sh.lineTo(-1.52, Rr / 2); geo = new THREE.ExtrudeGeometry(sh, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
       else if (o.api.shape === 'curve') { var shc = new THREE.Shape(), ic, fc; shc.moveTo(1.52, 1.5); shc.lineTo(-1.52, 1.5); shc.lineTo(-1.52, -1.52); for (ic = 0; ic <= 18; ic++) { fc = (1 - ic / 18) * Math.PI / 2; shc.lineTo(-1.5 + Math.cos(fc) * 3.04, -(-1.5 + Math.sin(fc) * 3.04)); } geo = new THREE.ExtrudeGeometry(shc, { depth: TP, bevelEnabled: false }); geo.rotateX(-Math.PI / 2); }
@@ -1619,12 +1622,24 @@ function muestra(x, z, tipo) {
     return { y: hT(x, z), bloq: false };
   }
   var supAire = null, colT = 0;
+  var trepa = null;
+  function trepar(dt, ax, ay) {   // escalera de la escotilla: si está desplegada y caminas hacia ella, subes hasta el piso de arriba
+    var i, o, e;
+    if (trepa) { e = trepa.vz.userData.escalera && trepa.vz.userData.escalera(); if (!e) { trepa = null; return false; }
+      px += (e.x - px) * Math.min(1, dt * 6); pz += (e.z - pz) * Math.min(1, dt * 6); pyF += 2.4 * dt; saltoY = 0; saltoV = 0; fallV = 0;
+      if (pyF >= e.arriba) { pyF = e.arriba; px = e.x + e.nx * 0.7; pz = e.z + e.nz * 0.7; trepa = null; } return true; }
+    if (!ax && !ay) return false;
+    for (i = 0; i < colocadas.length; i++) { o = colocadas[i]; if (!o.item.escotilla || o.fin || !o.vz || Math.hypot(o.x - px, o.z - pz) > 4) continue; e = o.vz.userData.escalera && o.vz.userData.escalera();
+      if (e && Math.hypot(px - e.x, pz - e.z) < 0.9 && Math.abs(pyF - e.abajo) < 0.6 && saltoY < 0.3) { trepa = o; return false; } }
+    return false;
+  }
   function techoCol() {   // la cabeza choca con un piso o techo al subir (salto o jetpack)
     if (!rc || !cm.list || !cm.list.length) return;
     o3.set(px, pyF + saltoY + 1.3, pz); d3.set(0, 1, 0); rc.set(o3, d3); rc.near = 0; rc.far = 1.0; var hs = rc.intersectObjects(cm.list, false), i, n;
     for (i = 0; i < hs.length; i++) { n = normalMundo(hs[i], null); if (n && n.y < -0.35) { saltoV = Math.min(saltoV, 0); saltoY = Math.min(saltoY, Math.max(0, hs[i].point.y - 1.85 - pyF)); return; } }
   }
   function moverConColision(mx, mz, dt) {
+    if (trepa) return;
     supAire = null; if (!mx && !mz && saltoY <= 0.02 && !fallV) { colT += dt; if (colT < 0.3) return; } colT = 0;
     if (TER && E.Rocas) { var rr = E.Rocas.empujar(px, pz, mx, mz); if (rr) { mx = rr[0]; mz = rr[1]; } }   // las rocas son sólidas
     var cand = null; try { if (!rc) { rc = new THREE.Raycaster(); o3 = new THREE.Vector3(); d3 = new THREE.Vector3(); } cand = candidatos(px, pz); } catch (e) { cand = null; }
@@ -1708,6 +1723,7 @@ function muestra(x, z, tipo) {
       ui.mira.style.left = mxp + 'px'; ui.mira.style.top = myp + 'px';
       ui.est.textContent = 'Munición: ' + sentado.api.municion() + (sentado.api.recargando() ? ' · recargando…' : ''); return;
     }
+    if (trepar(dt, ax, ay)) { ax = 0; ay = 0; }
     agY += ((agach ? -0.5 : 0) - agY) * Math.min(1, dt * 10); if (agach && correr) { correr = false; ui.bCor.classList.remove('on'); }
     var mag = Math.min(1, Math.hypot(ax, ay)), v = (agach ? 0.5 : 1) * (correr ? 7.5 : 3.2) * (jetOn ? 2.2 : 1) * (nadando ? (correr ? 0.55 : 0.75) : 1) * mag, sn = Math.sin(pyaw), cs = Math.cos(pyaw);
     var mvx = 0, mvz = 0; if (mag > 0.05) { mvx = (-sn * (-ay) + cs * ax) * v / mag * dt; mvz = (-cs * (-ay) - sn * ax) * v / mag * dt; }
